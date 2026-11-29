@@ -18,6 +18,7 @@ defmodule Veejr.Admin.AuditEvent do
     "instance.features_updated",
     "instance.mail_tested",
     "instance.settings_updated",
+    "instance.upgrade_started",
     "invitation.expired",
     "invitation.revoked",
     "peer.blocked",
