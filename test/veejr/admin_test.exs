@@ -235,9 +235,7 @@ defmodule Veejr.AdminTest do
     actions =
       Path.wildcard("lib/**/*.ex")
       |> Enum.flat_map(fn path ->
-        Regex.scan(~r/audit!?\([^,]+,\s*"([a-z_.]+)"/, File.read!(path),
-          capture: :all_but_first
-        )
+        Regex.scan(~r/audit!?\([^,]+,\s*"([a-z_.]+)"/, File.read!(path), capture: :all_but_first)
       end)
       |> List.flatten()
       |> Enum.uniq()
