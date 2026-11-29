@@ -230,4 +230,29 @@ defmodule Veejr.AdminTest do
     assert [%{action: "federation.retried", details: details}] = Admin.list_audit_events()
     assert details["result"] == "success"
   end
+
+  test "every audit action written in lib/ is accepted by the audit schema" do
+    actions =
+      Path.wildcard("lib/**/*.ex")
+      |> Enum.flat_map(fn path ->
+        Regex.scan(~r/audit!?\([^,]+,\s*"([a-z_.]+)"/, File.read!(path), capture: :all_but_first)
+      end)
+      |> List.flatten()
+      |> Enum.uniq()
+
+    assert "instance.upgrade_started" in actions
+
+    for action <- actions do
+      changeset =
+        Veejr.Admin.AuditEvent.changeset(%Veejr.Admin.AuditEvent{}, %{
+          action: action,
+          target_type: "instance",
+          target_id: 1,
+          actor_user_id: 1
+        })
+
+      refute Keyword.has_key?(changeset.errors, :action),
+             "audit action #{inspect(action)} is not in Veejr.Admin.AuditEvent's allowed list"
+    end
+  end
 end
