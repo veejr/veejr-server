@@ -28,8 +28,9 @@ defmodule VeejrWeb.Router do
     plug :accepts, ["json"]
     # Budget before signature verification: an unauthenticated flood should
     # not get to spend Ed25519 verifications.
-    plug VeejrWeb.Plugs.RateLimit, bucket: :federation, by: :federation_authority
+    plug VeejrWeb.Plugs.RateLimit, bucket: :federation_discovery
     plug VeejrWeb.FederationAuth
+    plug VeejrWeb.Plugs.RateLimit, bucket: :federation, by: :federation_authority
   end
 
   pipeline :provisioner do

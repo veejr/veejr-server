@@ -518,6 +518,11 @@ defmodule VeejrWeb.UserLive.Settings do
     do: "That backup belongs to a different account or encryption-key identity."
 
   defp backup_restore_error(:archive_too_large), do: "That backup is too large."
+  defp backup_restore_error(:too_large), do: "An attachment exceeds this instance's upload limit."
+
+  defp backup_restore_error(:storage_quota_exceeded),
+    do: "This backup would exceed the instance's attachment storage quota."
+
   defp backup_restore_error(:unsafe_archive), do: "That backup has an unsafe archive structure."
   defp backup_restore_error(:not_a_zip), do: "That file is not a valid zip backup."
   defp backup_restore_error(:missing_manifest), do: "That archive is not a Veejr backup."

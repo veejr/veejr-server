@@ -364,7 +364,8 @@ already friends with, and never create an account from an assertion.
 ### Instance authentication and pinning
 
 Each instance generates an Ed25519 signing keypair. Federation POST signatures
-cover the request path, timestamp, and SHA-256 hash of the raw body. Requests
+cover the sending and receiving authorities, request path, timestamp, and
+SHA-256 hash of the raw body. Requests
 include authority, timestamp, and signature headers; timestamps have a
 five-minute acceptance window.
 

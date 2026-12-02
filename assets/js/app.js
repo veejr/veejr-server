@@ -34,7 +34,9 @@ import {
 import {YouTubeWatch, installWatchBanner} from "./veejr/watch_hook.js"
 import {installCrapsBanner} from "./veejr/craps_banner.js"
 import {WatchVoice} from "./veejr/watch_voice_hook.js"
+import {clearLegacyRememberedKeys} from "./veejr/key_cache.js"
 
+clearLegacyRememberedKeys()
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 installCallExitGuard()
 const liveSocket = new LiveSocket("/live", Socket, {

@@ -123,6 +123,20 @@ Record the release URL and the verified release commit in the deployment
 notes. If any step fails, the release remains incomplete even if the main
 instance is already serving the new code.
 
+## Upgrading federation peers to 0.4.39
+
+Federation writes require signatures bound to the receiving instance as of
+0.4.39. Upgrade both sides of each federation relationship to resume delivery.
+Production federation requires HTTPS. For a peer intentionally reachable on
+a private network, include its exact authority in the comma-separated
+`VEEJR_PRIVATE_FEDERATION_AUTHORITIES` setting and provide a trusted certificate
+for that authority. Web Push uses public HTTPS destinations.
+
+Review accepted friendships and remote directory keys from pre-upgrade imports.
+Those versions did not record provenance, so the upgrade preserves existing
+records for operator review. Limit access to historical HTTP logs and review
+any reverse-proxy access logs for credentials in request paths.
+
 ## Deploy an update (manual)
 
 Complete the release checklist above before treating a manual deployment as a

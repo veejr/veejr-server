@@ -89,7 +89,7 @@ defmodule Veejr.ExportImportTest do
     assert new_bob.has_avatar
     assert new_bob.avatar_version == 1
     assert Accounts.get_user_avatar_image(new_bob) == avatar
-    assert Social.friends?(new_bob.id, alice.id)
+    refute Social.friends?(new_bob.id, alice.id)
 
     # history is back, sender resolves (alice still exists here, so no ghost)
     [restored] = Messaging.list_history(new_bob)
@@ -129,7 +129,7 @@ defmodule Veejr.ExportImportTest do
 
     # senders are restored as remote contacts of the export's origin instance
     ghost = Repo.get_by(User, username: "alice", host: Veejr.instance_authority())
-    assert ghost.public_key == alice.public_key
+    refute ghost.public_key
     assert ghost.email =~ ".invalid"
     # ghosts have no wrapped secret key and can never log in or decrypt
     refute ghost.enc_secret_key
@@ -139,6 +139,7 @@ defmodule Veejr.ExportImportTest do
     new_bob = Accounts.get_user_by_username("bob")
     [restored] = Messaging.list_history(new_bob)
     assert restored.sender_id == ghost.id
+    assert restored.sender_public_key == alice.public_key
     assert Veejr.Social.Address.handle(restored.sender) =~ "@alice@"
   end
 

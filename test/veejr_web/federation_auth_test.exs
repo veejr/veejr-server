@@ -33,9 +33,9 @@ defmodule VeejrWeb.FederationAuthTest do
     end)
   end
 
-  defp sign(peer, path, timestamp, body) do
+  defp sign(peer, path, timestamp, body, recipient \\ Veejr.instance_authority()) do
     body_hash = Base.encode64(:crypto.hash(:sha256, body))
-    message = "veejr-v1|#{@peer_authority}|#{path}|#{timestamp}|#{body_hash}"
+    message = "veejr-v2|#{@peer_authority}|#{recipient}|#{path}|#{timestamp}|#{body_hash}"
     Base.encode64(:crypto.sign(:eddsa, :none, message, [peer.secret, :ed25519]))
   end
 
@@ -109,6 +109,18 @@ defmodule VeejrWeb.FederationAuthTest do
       |> post("/api/federation/friend_request", Jason.encode!(friend_request_payload()))
 
     assert json_response(conn, 401)["error"] =~ "signature"
+  end
+
+  test "a signature is only valid at its named receiver", %{conn: conn} do
+    peer = make_peer()
+    stub_peer_instance(peer)
+    path = "/api/federation/friend_request"
+    payload = friend_request_payload()
+    timestamp = Integer.to_string(System.system_time(:second))
+    signature = sign(peer, path, timestamp, Jason.encode!(payload), "other.example")
+
+    conn = signed_post(conn, peer, path, payload, timestamp: timestamp, signature: signature)
+    assert json_response(conn, 401)
   end
 
   test "a signature from the wrong key is rejected", %{conn: conn} do

@@ -53,6 +53,7 @@ config :veejr, :rate_limits,
   invitation: {1_000_000, :timer.minutes(1)},
   upload: {1_000_000, :timer.minutes(1)},
   federation: {1_000_000, :timer.minutes(1)},
+  federation_discovery: {1_000_000, :timer.minutes(1)},
   federation_presence: {1_000_000, :timer.minutes(1)}
 
 # No spontaneous Web Push sends from tests; Veejr.Push.notify/1 is called directly.

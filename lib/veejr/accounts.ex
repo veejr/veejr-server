@@ -760,15 +760,19 @@ defmodule Veejr.Accounts do
       ) do
     with {:ok, id} <- parse_positive_id(session_id),
          false <- id == current_web_session_id do
-      {count, _} =
+      result =
         from(session in UserToken,
           where:
             session.id == ^id and session.user_id == ^user_id and
-              session.context == "session"
+              session.context == "session",
+          select: session
         )
         |> Repo.delete_all()
 
-      if count == 1, do: :ok, else: {:error, :not_found}
+      case result do
+        {1, tokens} -> VeejrWeb.UserAuth.disconnect_sessions(tokens)
+        _ -> {:error, :not_found}
+      end
     else
       true -> {:error, :current_session}
       :error -> {:error, :not_found}
@@ -821,6 +825,14 @@ defmodule Veejr.Accounts do
     end
   end
 
+  def current_api_device_token?(id, token_hash) do
+    Repo.exists?(
+      from(session in ApiDeviceSession,
+        where: session.id == ^id and session.access_token_hash == ^token_hash
+      )
+    )
+  end
+
   def rotate_api_device_session(refresh_token) when is_binary(refresh_token) do
     with {:ok, token_hash} <- ApiDeviceSession.hash_token(refresh_token) do
       Repo.transaction(
@@ -855,17 +867,23 @@ defmodule Veejr.Accounts do
 
             nil ->
               case revoke_reused_refresh_token(token_hash) do
-                1 -> :reused
-                0 -> Repo.rollback(:invalid_refresh_token)
+                {1, [id]} -> {:reused, id}
+                {0, _} -> Repo.rollback(:invalid_refresh_token)
               end
           end
         end,
         mode: :immediate
       )
       |> case do
-        {:ok, {:rotated, session, tokens}} -> {:ok, {session, tokens}}
-        {:ok, :reused} -> {:error, :invalid_refresh_token}
-        {:error, reason} -> {:error, reason}
+        {:ok, {:rotated, session, tokens}} ->
+          {:ok, {session, tokens}}
+
+        {:ok, {:reused, id}} ->
+          VeejrWeb.NativeSocket.disconnect(id)
+          {:error, :invalid_refresh_token}
+
+        {:error, reason} ->
+          {:error, reason}
       end
     else
       :error -> {:error, :invalid_refresh_token}
@@ -879,7 +897,7 @@ defmodule Veejr.Accounts do
       )
       |> Repo.delete_all()
 
-    if count == 1, do: :ok, else: {:error, :not_found}
+    if count == 1, do: VeejrWeb.NativeSocket.disconnect(session_id), else: {:error, :not_found}
   end
 
   defp normalize_login_identifier(identifier) do
@@ -902,13 +920,12 @@ defmodule Veejr.Accounts do
   defp revoke_reused_refresh_token(token_hash) do
     case Repo.get_by(ApiRefreshTokenHistory, token_hash: token_hash) do
       %ApiRefreshTokenHistory{api_device_session_id: session_id} ->
-        {count, _} =
-          Repo.delete_all(from(session in ApiDeviceSession, where: session.id == ^session_id))
-
-        count
+        Repo.delete_all(
+          from(session in ApiDeviceSession, where: session.id == ^session_id, select: session.id)
+        )
 
       nil ->
-        0
+        {0, []}
     end
   end
 

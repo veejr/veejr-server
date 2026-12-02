@@ -1,10 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {cacheSecretKey, getSecretKey, forgetSecretKey, getUnlockMinutes, setUnlockMinutes} from "../../assets/js/veejr/key_cache.js"
+import {cacheSecretKey, getSecretKey, forgetSecretKey, getUnlockMinutes, setUnlockMinutes, clearLegacyRememberedKeys} from "../../assets/js/veejr/key_cache.js"
 import {KeyRemember, KeySession} from "../../assets/js/veejr/hooks/key_remember.js"
 
 class Storage {
   values = new Map()
+  get length() { return this.values.size }
+  key(index) { return [...this.values.keys()][index] ?? null }
   getItem(key) { return this.values.get(key) ?? null }
   setItem(key, value) { this.values.set(key, String(value)) }
   removeItem(key) { this.values.delete(key) }
@@ -25,16 +27,29 @@ test("default unlock survives navigation but not a new tab", () => {
   assert.equal(getSecretKey("a"), null)
 })
 
-test("timed unlock survives a browser restart without extending its deadline", t => {
+test("timed unlock expires and stays in the original tab", t => {
   t.mock.method(Date, "now", () => 1_000_000)
   setUnlockMinutes("a", 90)
   cacheSecretKey("a", secret)
+  assert.equal(localStorage.getItem("veejr:remembered-sk:a"), null)
+  const originalTab = sessionStorage
   globalThis.sessionStorage = new Storage()
+  assert.equal(getSecretKey("a"), null)
+  globalThis.sessionStorage = originalTab
   Date.now.mock.mockImplementation(() => 1_000_000 + 90 * 60_000 - 1)
   assert.deepEqual(getSecretKey("a"), secret)
   Date.now.mock.mockImplementation(() => 1_000_000 + 90 * 60_000)
   assert.equal(getSecretKey("a"), null)
   assert.equal(localStorage.getItem("veejr:remembered-sk:a"), null)
+})
+
+test("clears legacy persistent keys for every account", () => {
+  localStorage.setItem("veejr:remembered-sk:a", "old")
+  localStorage.setItem("veejr:remembered-sk:b", "old")
+  localStorage.setItem("veejr:unlock-minutes:a", "15")
+  clearLegacyRememberedKeys()
+  assert.equal(localStorage.length, 1)
+  assert.equal(getUnlockMinutes("a"), 15)
 })
 
 test("unlock policy and secrets are isolated by account", () => {

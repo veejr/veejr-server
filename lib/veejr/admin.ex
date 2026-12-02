@@ -380,6 +380,7 @@ defmodule Veejr.Admin do
 
               result
             end)
+            |> disconnect_revoked_sessions()
         end
 
       true ->
@@ -411,6 +412,7 @@ defmodule Veejr.Admin do
 
         result
       end)
+      |> disconnect_revoked_sessions()
     else
       true -> {:error, :already_suspended}
       {:error, reason} -> {:error, reason}
@@ -563,16 +565,25 @@ defmodule Veejr.Admin do
         )
       )
 
-    {device_count, _} =
-      Repo.delete_all(from(s in ApiDeviceSession, where: s.user_id == ^target.id))
+    {device_count, device_ids} =
+      Repo.delete_all(from(s in ApiDeviceSession, where: s.user_id == ^target.id, select: s.id))
 
     %{
       user: target,
       web_tokens: web_tokens,
       web_count: web_count,
-      device_count: device_count
+      device_count: device_count,
+      device_ids: device_ids
     }
   end
+
+  defp disconnect_revoked_sessions({:ok, result} = reply) do
+    VeejrWeb.UserAuth.disconnect_sessions(result.web_tokens)
+    Enum.each(result.device_ids, &VeejrWeb.NativeSocket.disconnect/1)
+    reply
+  end
+
+  defp disconnect_revoked_sessions(error), do: error
 
   defp audit!(actor, action, target_type, target_id, details \\ %{}) do
     case audit(actor, action, target_type, target_id, details) do

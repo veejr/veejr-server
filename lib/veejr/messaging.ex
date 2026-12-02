@@ -1906,34 +1906,44 @@ defmodule Veejr.Messaging do
   message envelope.
   """
   def create_blob(%User{} = owner, binary) when is_binary(binary) do
-    cond do
-      byte_size(binary) > max_blob_size() ->
-        {:error, :too_large}
+    Repo.transact(
+      fn ->
+        with :ok <- validate_blob_sizes([byte_size(binary)]) do
+          public_id = random_id()
+          dir = blob_dir()
+          File.mkdir_p!(dir)
+          path = Path.join(dir, public_id <> ".bin")
+          File.write!(path, binary)
 
-      storage_quota_exceeded?(byte_size(binary)) ->
-        {:error, :storage_quota_exceeded}
+          case Repo.insert(%Blob{
+                 public_id: public_id,
+                 owner_id: owner.id,
+                 size: byte_size(binary),
+                 path: path,
+                 reference_tracking: true
+               }) do
+            {:ok, blob} ->
+              {:ok, blob}
 
-      true ->
-        public_id = random_id()
-        dir = blob_dir()
-        File.mkdir_p!(dir)
-        path = Path.join(dir, public_id <> ".bin")
-        File.write!(path, binary)
-
-        case Repo.insert(%Blob{
-               public_id: public_id,
-               owner_id: owner.id,
-               size: byte_size(binary),
-               path: path,
-               reference_tracking: true
-             }) do
-          {:ok, blob} ->
-            {:ok, blob}
-
-          {:error, _changeset} = error ->
-            File.rm(path)
-            error
+            {:error, _changeset} = error ->
+              File.rm(path)
+              error
+          end
         end
+      end,
+      mode: :immediate
+    )
+  end
+
+  def validate_blob_sizes([]), do: :ok
+
+  def validate_blob_sizes(sizes) do
+    max_size = max_blob_size()
+
+    cond do
+      Enum.any?(sizes, &(&1 > max_size)) -> {:error, :too_large}
+      storage_quota_exceeded?(Enum.sum(sizes)) -> {:error, :storage_quota_exceeded}
+      true -> :ok
     end
   end
 

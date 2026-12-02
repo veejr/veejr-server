@@ -42,7 +42,7 @@ defmodule VeejrWeb.KeysLive do
               label="Remember my unlock"
               options={[
                 {"Until this tab closes (default)", "session"},
-                {"For a custom duration", "timed"}
+                {"Until a timer expires or this tab closes", "timed"}
               ]}
             />
             <div data-role="duration-fields" class="grid grid-cols-2 gap-3" hidden>
@@ -63,11 +63,8 @@ defmodule VeejrWeb.KeysLive do
               />
             </div>
             <p class="text-xs leading-relaxed text-base-content/70">
-              Custom durations last from 1 minute to 30 days, including browser restarts.
-              Use this only on a trusted device: anyone with access to this browser can use your
-              unlocked private space. Your passphrase is never saved; the unlocked encryption key
-              stays in this browser until expiry, sign-out or Lock now. Expiry reloads open pages
-              and ends active calls. Saving locks your current session; unlock once to start the new duration.
+              Set a timer from 1 minute to 30 days to lock this tab automatically. Expiry reloads
+              the page and ends active calls. Saving locks this session. Unlock again to start the timer.
             </p>
             <button
               id="save-unlock-duration"

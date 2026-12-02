@@ -1106,8 +1106,6 @@ defmodule VeejrWeb.AdminLive do
     socket =
       case Admin.revoke_user_sessions(socket.assigns.current_scope.user, id) do
         {:ok, result} ->
-          VeejrWeb.UserAuth.disconnect_sessions(result.web_tokens)
-
           put_flash(
             socket,
             :info,
@@ -1132,8 +1130,6 @@ defmodule VeejrWeb.AdminLive do
     socket =
       case Admin.suspend_user(socket.assigns.current_scope.user, id) do
         {:ok, result} ->
-          VeejrWeb.UserAuth.disconnect_sessions(result.web_tokens)
-
           put_flash(
             socket,
             :info,
@@ -1188,9 +1184,7 @@ defmodule VeejrWeb.AdminLive do
 
   def handle_event("approve_account_move", %{"id" => id}, socket) do
     case Veejr.AccountMoves.approve_cutover(socket.assigns.current_scope.user, id) do
-      {:ok, %{sessions: sessions}} ->
-        VeejrWeb.UserAuth.disconnect_sessions(sessions.web_tokens)
-
+      {:ok, %{sessions: _}} ->
         {:noreply,
          socket
          |> put_flash(:info, "The member is suspended and final provisioning is queued.")

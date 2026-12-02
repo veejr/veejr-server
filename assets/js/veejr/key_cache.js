@@ -1,10 +1,21 @@
-// Browser-local unlock policy. Only an explicit timed policy persists a key
-// across browser restarts. The passphrase is never stored.
+// Unlock keys live in the tab's session storage. Only preferences and the
+// cross-tab lock revision live in persistent storage.
 const sessionKey = id => `veejr:sk:${id}`
 const rememberedKey = id => `veejr:remembered-sk:${id}`
 const policyKey = id => `veejr:unlock-minutes:${id}`
 const revisionKey = id => `veejr:key-revision:${id}`
 export const MAX_UNLOCK_MINUTES = 30 * 24 * 60
+
+export function clearLegacyRememberedKeys() {
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index)
+      if (key?.startsWith("veejr:remembered-sk:")) localStorage.removeItem(key)
+    }
+  } catch {
+    // A denied storage context cannot read the old entries either.
+  }
+}
 
 export function getUnlockMinutes(id) {
   try {
@@ -33,22 +44,21 @@ export function cacheSecretKey(id, secret) {
   })
   sessionStorage.removeItem(sessionKey(id))
   localStorage.removeItem(rememberedKey(id))
-  const storage = minutes ? localStorage : sessionStorage
-  storage.setItem(minutes ? rememberedKey(id) : sessionKey(id), record)
+  sessionStorage.setItem(sessionKey(id), record)
 }
 
 export function getSecretKey(id) {
   try {
     const minutes = getUnlockMinutes(id)
-    const storage = minutes ? localStorage : sessionStorage
-    const name = minutes ? rememberedKey(id) : sessionKey(id)
-    const raw = storage.getItem(name)
+    localStorage.removeItem(rememberedKey(id))
+    const name = sessionKey(id)
+    const raw = sessionStorage.getItem(name)
     if (!raw) return null
     const record = JSON.parse(raw)
     if (record.revision !== localStorage.getItem(revisionKey(id)) ||
         (minutes && (!Number.isFinite(record.expiresAt) || record.expiresAt <= Date.now())) ||
         (!minutes && record.expiresAt !== null)) {
-      storage.removeItem(name)
+      sessionStorage.removeItem(name)
       return null
     }
     const secret = Uint8Array.from(atob(record.key), c => c.charCodeAt(0))

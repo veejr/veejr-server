@@ -13,6 +13,7 @@ defmodule Veejr.Push.WebPush do
   """
 
   alias Veejr.Federation.Identity
+  alias Veejr.OutboundHTTP
 
   @record_size 4096
   @jwt_ttl_seconds 12 * 60 * 60
@@ -123,7 +124,33 @@ defmodule Veejr.Push.WebPush do
   gone and should be pruned.
   """
   def send_push(%{endpoint: endpoint, p256dh: p256dh, auth: auth}, payload_map) do
-    body = encrypt(Jason.encode!(payload_map), p256dh, auth)
+    if valid_subscription?(endpoint, p256dh, auth) do
+      deliver(endpoint, encrypt(Jason.encode!(payload_map), p256dh, auth))
+    else
+      {:error, :invalid_subscription}
+    end
+  end
+
+  def valid_subscription?(endpoint, p256dh, auth)
+      when is_binary(endpoint) and byte_size(endpoint) <= 4096 and
+             is_binary(p256dh) and byte_size(p256dh) == 87 and
+             is_binary(auth) and byte_size(auth) == 22 do
+    with {:ok, uri} <- URI.new(endpoint),
+         true <- OutboundHTTP.valid_https_url?(uri),
+         {:ok, <<4, _::binary-size(64)>> = point} <- Base.url_decode64(p256dh, padding: false),
+         {:ok, <<_::binary-size(16)>>} <- Base.url_decode64(auth, padding: false) do
+      :crypto.compute_key(:ecdh, point, <<1>>, :secp256r1)
+      true
+    else
+      _ -> false
+    end
+  rescue
+    _ in [ArgumentError, ErlangError] -> false
+  end
+
+  def valid_subscription?(_, _, _), do: false
+
+  defp deliver(endpoint, body) do
     aud = audience(endpoint)
 
     headers = [
@@ -135,13 +162,30 @@ defmodule Veejr.Push.WebPush do
     ]
 
     options =
-      [url: endpoint, body: body, headers: headers, retry: false, receive_timeout: 10_000] ++
+      [
+        url: endpoint,
+        body: body,
+        headers: headers,
+        redirect: false,
+        retry: false,
+        decode_body: false,
+        into: OutboundHTTP.bounded_body(16 * 1024),
+        receive_timeout: 10_000
+      ] ++
         Application.get_env(:veejr, :push_req_options, [])
 
-    case Req.post(Req.new(options)) do
-      {:ok, %Req.Response{status: status}} when status in 200..299 -> {:ok, status}
-      {:ok, %Req.Response{status: status}} -> {:error, {:http, status}}
-      {:error, exception} -> {:error, {:unreachable, Exception.message(exception)}}
+    case options |> Req.new() |> OutboundHTTP.protect(:push) |> Req.post() do
+      {:ok, %Req.Response{status: status}} when status in 200..299 ->
+        {:ok, status}
+
+      {:ok, %Req.Response{status: status}} ->
+        {:error, {:http, status}}
+
+      {:error, %Req.TransportError{reason: :invalid_destination}} ->
+        {:error, :invalid_subscription}
+
+      {:error, exception} ->
+        {:error, {:unreachable, Exception.message(exception)}}
     end
   end
 end

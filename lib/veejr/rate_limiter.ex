@@ -45,6 +45,7 @@ defmodule Veejr.RateLimiter do
     invitation: {20, :timer.hours(1)},
     upload: {60, :timer.minutes(1)},
     federation: {120, :timer.minutes(1)},
+    federation_discovery: {240, :timer.minutes(1)},
     # Presence is the chattiest federation traffic, so it gets its own budget
     # rather than competing with friend requests and message notices.
     federation_presence: {60, :timer.minutes(1)}
