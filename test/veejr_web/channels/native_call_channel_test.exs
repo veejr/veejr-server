@@ -25,6 +25,18 @@ defmodule VeejrWeb.NativeCallChannelTest do
       assert :error = connect(NativeSocket, %{})
       assert :error = connect(NativeSocket, %{"access_token" => "not-a-token"})
     end
+
+    test "revoking a device broadcasts a disconnect to its socket", %{alice: alice} do
+      token = access_token(alice)
+      assert {:ok, socket} = connect(NativeSocket, %{"access_token" => token})
+      topic = socket.id
+      VeejrWeb.Endpoint.subscribe(topic)
+
+      scope = Accounts.Scope.for_user(alice)
+      assert :ok = Accounts.delete_api_device_session(scope, socket.assigns.api_device_session_id)
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}
+      assert :error = connect(NativeSocket, %{"access_token" => token})
+    end
   end
 
   describe "calls:v1" do

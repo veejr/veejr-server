@@ -56,15 +56,18 @@ defmodule Veejr.Push do
   def subscribe(%User{} = user, %{
         "endpoint" => endpoint,
         "keys" => %{"p256dh" => p256dh, "auth" => auth}
-      })
-      when is_binary(endpoint) and is_binary(p256dh) and is_binary(auth) do
-    %Subscription{}
-    |> Ecto.Changeset.change(user_id: user.id, endpoint: endpoint, p256dh: p256dh, auth: auth)
-    |> Ecto.Changeset.unique_constraint(:endpoint)
-    |> Repo.insert(
-      on_conflict: {:replace, [:user_id, :p256dh, :auth, :updated_at]},
-      conflict_target: :endpoint
-    )
+      }) do
+    if WebPush.valid_subscription?(endpoint, p256dh, auth) do
+      %Subscription{}
+      |> Ecto.Changeset.change(user_id: user.id, endpoint: endpoint, p256dh: p256dh, auth: auth)
+      |> Ecto.Changeset.unique_constraint(:endpoint)
+      |> Repo.insert(
+        on_conflict: {:replace, [:user_id, :p256dh, :auth, :updated_at]},
+        conflict_target: :endpoint
+      )
+    else
+      {:error, :invalid_subscription}
+    end
   end
 
   def subscribe(_user, _params), do: {:error, :invalid_subscription}
@@ -185,6 +188,7 @@ defmodule Veejr.Push do
     Enum.each(subscriptions, fn subscription ->
       case WebPush.send_push(subscription, legacy_payload(notification)) do
         {:ok, _status} -> :ok
+        {:error, :invalid_subscription} -> Repo.delete(subscription)
         {:error, {:http, status}} when status in [404, 410] -> Repo.delete(subscription)
         {:error, reason} -> Logger.warning("push: delivery failed: #{inspect(reason)}")
       end
@@ -224,6 +228,7 @@ defmodule Veejr.Push do
     Enum.each(subscriptions, fn subscription ->
       case WebPush.send_push(subscription, payload) do
         {:ok, _status} -> :ok
+        {:error, :invalid_subscription} -> Repo.delete(subscription)
         {:error, {:http, status}} when status in [404, 410] -> Repo.delete(subscription)
         {:error, reason} -> Logger.warning("push: direct delivery failed: #{inspect(reason)}")
       end
@@ -335,6 +340,7 @@ defmodule Veejr.Push do
     case result do
       {:ok, _status} -> Repo.delete(delivery)
       :ok -> Repo.delete(delivery)
+      {:error, :invalid_subscription} -> expire_destination(delivery)
       {:error, {:http, status}} when status in [404, 410] -> expire_destination(delivery)
       {:error, reason} -> retry(delivery, reason)
     end

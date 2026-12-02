@@ -7,10 +7,12 @@
 # General application configuration
 import Config
 
+config :veejr, allow_loopback_federation: config_env() in [:dev, :test]
+
 # Native clients send their device-session access token as a socket connect
 # parameter (client protocol v1, section 26.1); keep it and other secrets out
 # of request and socket logs.
-config :phoenix, :filter_parameters, ["password", "access_token", "refresh_token"]
+config :phoenix, :filter_parameters, {:keep, []}
 
 config :veejr, :scopes,
   user: [

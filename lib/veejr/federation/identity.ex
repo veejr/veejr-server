@@ -8,9 +8,9 @@ defmodule Veejr.Federation.Identity do
     * `ed25519` — signs outgoing federation requests
     * `vapid_p256` — signs Web Push VAPID JWTs
 
-  Signature scheme for federation (`sign_request/3` / `verify_request/5`):
+  Signature scheme for federation (`sign_request/4` / `verify_request/7`):
 
-      message = "veejr-v1|" <> authority <> "|" <> path <> "|" <> timestamp
+      message = "veejr-v2|" <> authority <> "|" <> recipient <> "|" <> path <> "|" <> timestamp
                 <> "|" <> Base64(SHA256(raw_body))
 
   where `authority` is the *sender's* authority. Binding the path and a body
@@ -41,9 +41,9 @@ defmodule Veejr.Federation.Identity do
   end
 
   @doc "Signs a federation request. Returns the signature, base64."
-  def sign_request(path, timestamp, raw_body) do
+  def sign_request(recipient, path, timestamp, raw_body) do
     {_public, secret} = keypair("ed25519")
-    message = request_message(Veejr.instance_authority(), path, timestamp, raw_body)
+    message = request_message(Veejr.instance_authority(), recipient, path, timestamp, raw_body)
 
     :crypto.sign(:eddsa, :none, message, [secret, :ed25519])
     |> Base.encode64()
@@ -53,23 +53,24 @@ defmodule Veejr.Federation.Identity do
   def verify_request(
         peer_public_key_b64,
         peer_authority,
+        recipient,
         path,
         timestamp,
         raw_body,
         signature_b64
       ) do
-    with {:ok, public} <- Base.decode64(peer_public_key_b64),
-         {:ok, signature} <- Base.decode64(signature_b64) do
-      message = request_message(peer_authority, path, timestamp, raw_body)
+    with {:ok, <<public::binary-size(32)>>} <- Base.decode64(peer_public_key_b64),
+         {:ok, <<signature::binary-size(64)>>} <- Base.decode64(signature_b64) do
+      message = request_message(peer_authority, recipient, path, timestamp, raw_body)
       :crypto.verify(:eddsa, :none, message, signature, [public, :ed25519])
     else
       _ -> false
     end
   end
 
-  defp request_message(authority, path, timestamp, raw_body) do
+  defp request_message(authority, recipient, path, timestamp, raw_body) do
     body_hash = Base.encode64(:crypto.hash(:sha256, raw_body))
-    "veejr-v1|#{authority}|#{path}|#{timestamp}|#{body_hash}"
+    "veejr-v2|#{authority}|#{recipient}|#{path}|#{timestamp}|#{body_hash}"
   end
 
   @doc "The VAPID P-256 keypair as raw binaries `{public_65_bytes, secret}`."

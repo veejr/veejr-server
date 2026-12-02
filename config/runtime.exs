@@ -102,6 +102,12 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
+  config :veejr,
+         :private_federation_authorities,
+         System.get_env("VEEJR_PRIVATE_FEDERATION_AUTHORITIES", "")
+         |> String.split(",", trim: true)
+         |> Enum.map(&String.trim/1)
+
   config :veejr, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :veejr, VeejrWeb.Endpoint,

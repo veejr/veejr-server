@@ -128,7 +128,7 @@ defmodule VeejrWeb.RateLimitTest do
 
   describe "federation endpoints" do
     test "are budgeted before signature verification", %{original: original} do
-      set_limit(original, :federation, 2)
+      set_limit(original, :federation_discovery, 2)
 
       request = fn ->
         build_conn()
@@ -146,11 +146,12 @@ defmodule VeejrWeb.RateLimitTest do
       set_limit(original, :federation, 1)
 
       request = fn authority ->
+        options = VeejrWeb.Plugs.RateLimit.init(bucket: :federation, by: :federation_authority)
+
         build_conn()
         |> from_ip({203, 0, 113, 70})
-        |> put_req_header("content-type", "application/json")
-        |> put_req_header("x-veejr-authority", authority)
-        |> post(~p"/api/federation/notify", %{})
+        |> assign(:federation_peer, authority)
+        |> VeejrWeb.Plugs.RateLimit.call(options)
       end
 
       refute request.("noisy.example").status == 429

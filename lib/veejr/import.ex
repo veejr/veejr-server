@@ -31,7 +31,6 @@ defmodule Veejr.Import do
   alias Veejr.Messaging
   alias Veejr.Messaging.{Blob, BlobReference, Envelope, Notification}
   alias Veejr.Repo
-  alias Veejr.Social.Friendship
 
   @supported_versions [1]
   @max_archive_bytes 512 * 1024 * 1024
@@ -44,28 +43,30 @@ defmodule Veejr.Import do
   def from_zip(zip_binary) when is_binary(zip_binary) do
     with {:ok, files} <- unzip(zip_binary),
          {:ok, manifest} <- parse_manifest(files),
-         :ok <- validate_hashes(manifest, files),
-         :ok <- validate_owner_available(manifest),
-         :ok <- validate_new_import_ids(manifest, files) do
-      Repo.transaction(fn ->
-        owner = create_owner!(manifest)
-        avatar_restored = restore_avatar!(files, owner)
-        restore_friendships!(owner, manifest["friends"] || [])
-        ghosts = create_ghosts!(manifest, owner)
-        envelope_count = import_envelopes!(manifest, owner, ghosts)
-        blob_count = import_blobs!(files, owner)
-        restore_blob_references!(manifest, owner)
+         :ok <- validate_hashes(manifest, files) do
+      Repo.transaction(
+        fn ->
+          require_valid!(validate_owner_available(manifest))
+          require_valid!(validate_new_import_ids(manifest, files))
+          blobs = checked_new_blobs!(files)
+          owner = create_owner!(manifest)
+          avatar_restored = restore_avatar!(files, owner)
+          ghosts = create_ghosts!(manifest, owner)
+          envelope_count = import_envelopes!(manifest, owner, ghosts)
+          blob_count = import_blobs!(blobs, owner, manifest)
 
-        %{
-          owner: owner.username,
-          owner_user: owner,
-          avatar: avatar_restored,
-          friends: manifest["friends"] || [],
-          ghost_contacts: map_size(ghosts),
-          envelopes: envelope_count,
-          blobs: blob_count
-        }
-      end)
+          %{
+            owner: owner.username,
+            owner_user: owner,
+            avatar: avatar_restored,
+            friends: manifest["friends"] || [],
+            ghost_contacts: map_size(ghosts),
+            envelopes: envelope_count,
+            blobs: blob_count
+          }
+        end,
+        mode: :immediate
+      )
     end
   end
 
@@ -80,24 +81,26 @@ defmodule Veejr.Import do
     with {:ok, files} <- unzip(zip_binary),
          {:ok, manifest} <- parse_manifest(files),
          :ok <- validate_hashes(manifest, files),
-         :ok <- validate_identity(manifest, owner),
-         :ok <- validate_ownership(manifest, files, owner) do
-      Repo.transaction(fn ->
-        avatar_restored = restore_existing_avatar!(files, owner)
-        restore_friendships!(owner, manifest["friends"] || [])
-        ghosts = create_ghosts!(manifest, owner)
-        envelope_count = import_envelopes!(manifest, owner, ghosts)
-        blob_count = import_blobs!(files, owner)
-        restore_blob_references!(manifest, owner)
+         :ok <- validate_identity(manifest, owner) do
+      Repo.transaction(
+        fn ->
+          require_valid!(validate_ownership(manifest, files, owner))
+          blobs = checked_new_blobs!(files)
+          avatar_restored = restore_existing_avatar!(files, owner)
+          ghosts = create_ghosts!(manifest, owner)
+          envelope_count = import_envelopes!(manifest, owner, ghosts)
+          blob_count = import_blobs!(blobs, owner, manifest)
 
-        %{
-          owner: owner.username,
-          avatar: avatar_restored,
-          ghost_contacts: map_size(ghosts),
-          envelopes: envelope_count,
-          blobs: blob_count
-        }
-      end)
+          %{
+            owner: owner.username,
+            avatar: avatar_restored,
+            ghost_contacts: map_size(ghosts),
+            envelopes: envelope_count,
+            blobs: blob_count
+          }
+        end,
+        mode: :immediate
+      )
     end
   end
 
@@ -373,39 +376,6 @@ defmodule Veejr.Import do
 
   defp restore_avatar!(_files, _owner), do: false
 
-  @doc "Restores exported accepted friendships idempotently for an imported owner."
-  def restore_friendships!(%User{} = owner, friends) when is_list(friends) do
-    for friend <- friends do
-      contact = import_contact!(friend)
-
-      unless Veejr.Social.get_friendship_between(owner.id, contact.id) do
-        %Friendship{}
-        |> Friendship.changeset(%{
-          requester_id: owner.id,
-          addressee_id: contact.id,
-          status: "accepted"
-        })
-        |> Repo.insert!()
-      end
-    end
-  end
-
-  defp import_contact!(%{"username" => username, "host" => host} = profile) do
-    local = host == Veejr.instance_authority() && Veejr.Accounts.get_user_by_username(username)
-
-    local ||
-      Repo.get_by(User, username: username, host: host) ||
-      Repo.insert!(
-        Changeset.change(%User{},
-          email: "remote+#{username}@#{String.replace(host, ":", ".")}.invalid",
-          username: username,
-          host: host,
-          display_name: profile["display_name"],
-          public_key: profile["public_key"]
-        )
-      )
-  end
-
   # One remote-contact row per distinct envelope sender (keyed by their home
   # instance), so received ciphertext keeps a resolvable sender with a public
   # key to decrypt against. These are ordinary remote users — once federation
@@ -430,8 +400,7 @@ defmodule Veejr.Import do
               email: "remote+#{username}@#{String.replace(host, ":", ".")}.invalid",
               username: username,
               host: host,
-              display_name: sender["display_name"],
-              public_key: sender["public_key"]
+              display_name: username
             )
           )
 
@@ -529,29 +498,65 @@ defmodule Veejr.Import do
       else: "@#{username}@#{host}"
   end
 
-  defp import_blobs!(files, owner) do
+  defp checked_new_blobs!(files) do
+    blobs =
+      for {"blobs/" <> _ = name, binary} <- files,
+          id = blob_id(name),
+          not Repo.exists?(from(b in Blob, where: b.public_id == ^id)),
+          do: {id, binary}
+
+    case Messaging.validate_blob_sizes(Enum.map(blobs, fn {_, binary} -> byte_size(binary) end)) do
+      :ok -> blobs
+      {:error, reason} -> Repo.rollback(reason)
+    end
+  end
+
+  defp require_valid!(:ok), do: :ok
+  defp require_valid!({:error, reason}), do: Repo.rollback(reason)
+
+  defp import_blobs!(blobs, owner, manifest) do
     dir = Messaging.blob_dir()
     File.mkdir_p!(dir)
 
-    files
-    |> Enum.filter(fn {name, _} -> String.starts_with?(name, "blobs/") end)
-    |> Enum.reject(fn {name, _} ->
-      public_id = blob_id(name)
-      Repo.exists?(from(b in Blob, where: b.public_id == ^public_id))
-    end)
-    |> Enum.map(fn {name, binary} ->
-      public_id = blob_id(name)
-      path = Path.join(dir, public_id <> ".bin")
-      File.write!(path, binary)
-
+    for {public_id, binary} <- blobs do
       Repo.insert!(%Blob{
         public_id: public_id,
         owner_id: owner.id,
         size: byte_size(binary),
-        path: path
+        path: Path.join(dir, public_id <> ".bin")
       })
+    end
+
+    restore_blob_references!(manifest, owner)
+
+    Enum.reduce(blobs, [], fn {id, binary}, written ->
+      path = Path.join(dir, id <> ".bin")
+
+      case File.write(path, binary, [:exclusive]) do
+        :ok ->
+          [path | written]
+
+        {:error, :eexist} ->
+          case File.lstat(path) do
+            {:ok, %{type: :regular, size: size}} when size == byte_size(binary) ->
+              if File.read(path) != {:ok, binary}, do: rollback_blob_writes(written, :eexist)
+              written
+
+            _ ->
+              rollback_blob_writes(written, :eexist)
+          end
+
+        {:error, reason} ->
+          rollback_blob_writes(written, reason)
+      end
     end)
-    |> length()
+
+    length(blobs)
+  end
+
+  defp rollback_blob_writes(paths, reason) do
+    Enum.each(paths, &File.rm/1)
+    Repo.rollback({:blob_write_failed, reason})
   end
 
   defp restore_blob_references!(manifest, owner) do

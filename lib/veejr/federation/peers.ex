@@ -44,17 +44,25 @@ defmodule Veejr.Federation.Peers do
 
   defp pin(authority) do
     with {:ok, %{"public_key" => key}} when is_binary(key) <-
-           Client.get_json(authority, "/api/instance") do
+           Client.get_json(authority, "/api/instance"),
+         {:ok, <<_::binary-size(32)>>} <- Base.decode64(key) do
       %Peer{authority: authority, public_key: key}
       |> Ecto.Changeset.change()
       |> Ecto.Changeset.unique_constraint(:authority)
       |> Repo.insert()
       |> case do
-        {:ok, _} -> {:ok, key}
-        {:error, _} -> signing_key(authority)
+        {:ok, _} ->
+          {:ok, key}
+
+        {:error, _} ->
+          case Repo.get_by(Peer, authority: authority) do
+            %Peer{public_key: pinned, blocked_at: nil} -> {:ok, pinned}
+            _ -> {:error, :peer_unavailable}
+          end
       end
     else
       {:ok, _} -> {:error, :peer_has_no_key}
+      :error -> {:error, :peer_has_no_key}
       error -> error
     end
   end

@@ -9,9 +9,8 @@ defmodule VeejrWeb.Plugs.RateLimit do
   documented `rate_limited` JSON error for API requests and as plain text for
   browser requests.
 
-  Federation requests bucket on the calling instance authority when the header
-  is present, so one noisy peer cannot exhaust the budget for every peer that
-  happens to share an address.
+  Federation requests use the client address before authentication and the
+  verified peer authority for per-peer budgets.
   """
 
   import Plug.Conn
@@ -43,9 +42,9 @@ defmodule VeejrWeb.Plugs.RateLimit do
   defp bucket_key(conn, :ip), do: RemoteIp.from_conn(conn)
 
   defp bucket_key(conn, :federation_authority) do
-    case get_req_header(conn, "x-veejr-authority") do
-      [authority | _] when is_binary(authority) and authority != "" ->
-        "authority:" <> String.downcase(authority)
+    case conn.assigns[:federation_peer] do
+      authority when is_binary(authority) ->
+        "authority:" <> authority
 
       _ ->
         RemoteIp.from_conn(conn)

@@ -584,7 +584,11 @@ defmodule Veejr.Federation do
   def fetch_envelope_content(%{public_id: public_id, sender: %User{host: authority}})
       when is_binary(authority) do
     with :ok <- Peers.allow(authority),
-         {:ok, body} <- Client.get_json(authority, "/api/envelopes/#{public_id}"),
+         {:ok, body} <-
+           Client.get_json(
+             authority,
+             "/api/envelopes/#{URI.encode(public_id, &URI.char_unreserved?/1)}"
+           ),
          %{"ciphertext" => ct, "nonce" => nonce} when is_binary(ct) and is_binary(nonce) <- body do
       {:ok, ct, nonce}
     else

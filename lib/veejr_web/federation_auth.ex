@@ -4,8 +4,8 @@ defmodule VeejrWeb.FederationAuth do
 
   Checks the `x-veejr-authority` / `x-veejr-timestamp` / `x-veejr-signature`
   headers against the sender's pinned instance key (trust-on-first-use via
-  `Veejr.Federation.Peers`). The signature covers the request path, the
-  timestamp (±5 minutes), and a hash of the raw body. On success the verified
+  `Veejr.Federation.Peers`). The signature covers the receiving authority,
+  request path, timestamp (±5 minutes), and a hash of the raw body. The verified
   authority is assigned as `:federation_peer` — handlers must only trust
   origin claims that match it.
   """
@@ -23,16 +23,20 @@ defmodule VeejrWeb.FederationAuth do
     with [authority] <- get_req_header(conn, "x-veejr-authority"),
          [timestamp] <- get_req_header(conn, "x-veejr-timestamp"),
          [signature] <- get_req_header(conn, "x-veejr-signature"),
-         {:remote, _, _} <- Address.parse("peer@#{authority}"),
+         {:remote, _, ^authority} <- Address.parse("peer@#{authority}"),
+         {:ok, <<_::binary-size(64)>>} <- Base.decode64(signature),
+         "" <- conn.query_string,
+         raw_body when is_binary(raw_body) <- conn.assigns[:raw_body],
          :ok <- check_timestamp(timestamp),
          {:ok, peer_key} <- Peers.signing_key(authority),
          true <-
            Identity.verify_request(
              peer_key,
              authority,
+             Veejr.instance_authority(),
              conn.request_path,
              timestamp,
-             conn.assigns[:raw_body] || "",
+             raw_body,
              signature
            ) do
       assign(conn, :federation_peer, authority)
