@@ -12,7 +12,9 @@ defmodule VeejrWeb.GoogleAddOnController do
     with true <- enabled?(service),
          {:ok, location} <-
            Google.authorize(conn.assigns.current_scope, session_id(conn), service, callback_url()) do
-      redirect(conn, external: location)
+      # Some browsers apply form-action to redirects from an HTML form.
+      # Complete the same-origin POST before sending the browser to Google.
+      render(conn, :handoff, google_url: location, return_path: AddOns.get(service).path)
     else
       _ -> back(conn, service, :error, "Google connection is unavailable on this instance.")
     end

@@ -1,0 +1,19 @@
+<main class="mx-auto max-w-lg space-y-4 px-6 py-16">
+  <h1 class="text-2xl font-semibold">Continue to Google</h1>
+  <p class="text-sm text-base-content/70">
+    Choose a Google account to finish connecting.
+  </p>
+  <div class="flex flex-wrap gap-3">
+    <.link
+      id="google-oauth-handoff"
+      href={@google_url}
+      rel="noreferrer"
+      class="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-content transition hover:opacity-85"
+    >
+      Continue to Google
+    </.link>
+    <.link href={@return_path} class="rounded-xl px-4 py-2 text-sm transition hover:bg-base-200">
+      Cancel
+    </.link>
+  </div>
+</main>

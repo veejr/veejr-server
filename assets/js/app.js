@@ -38,6 +38,14 @@ import {clearLegacyRememberedKeys} from "./veejr/key_cache.js"
 
 clearLegacyRememberedKeys()
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
+const googleHandoff = document.querySelector("a#google-oauth-handoff")
+if (googleHandoff) {
+  const destination = new URL(googleHandoff.href)
+  if (destination.origin === "https://accounts.google.com" &&
+      destination.pathname === "/o/oauth2/v2/auth") {
+    window.location.replace(destination.href)
+  }
+}
 installCallExitGuard()
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
