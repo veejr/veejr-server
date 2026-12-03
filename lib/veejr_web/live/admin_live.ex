@@ -79,7 +79,7 @@ defmodule VeejrWeb.AdminLive do
       <.admin_panel
         id="admin-add-ons"
         title="Add-ons"
-        subtitle="Optional shared programs this instance offers"
+        subtitle="Optional programs this instance offers"
       >
         <.form
           for={@add_ons_form}
@@ -100,6 +100,9 @@ defmodule VeejrWeb.AdminLive do
               </div>
               <span :if={add_on.trust == :refereed} class="badge badge-warning badge-sm shrink-0">
                 Server-refereed
+              </span>
+              <span :if={add_on.trust == :external} class="badge badge-warning badge-sm shrink-0">
+                Google account
               </span>
             </div>
 
@@ -129,8 +132,7 @@ defmodule VeejrWeb.AdminLive do
           </div>
 
           <p class="text-sm opacity-60">
-            An add-on that is off is not linked, not reachable, and downloads
-            nothing to the browser.
+            Disabled add-ons are hidden from navigation and cannot be opened.
           </p>
 
           <button type="submit" class="btn btn-primary btn-sm">

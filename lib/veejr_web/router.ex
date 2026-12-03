@@ -227,6 +227,10 @@ defmodule VeejrWeb.Router do
     get "/unlock/links/:id", UnlockController, :show_link
     post "/unlock/links/:id/approve", UnlockController, :approve_link
 
+    post "/add-ons/google/:service/connect", GoogleAddOnController, :connect
+    get "/add-ons/google/callback", GoogleAddOnController, :callback
+    delete "/add-ons/google/:service", GoogleAddOnController, :disconnect
+
     live_session :require_authenticated_user,
       on_mount: [{VeejrWeb.UserAuth, :require_authenticated}, VeejrWeb.TrackPresence] do
       live "/account", UserLive.Account, :index
@@ -236,6 +240,8 @@ defmodule VeejrWeb.Router do
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
       live "/keys", KeysLive
       live "/workspace", WorkspaceLive
+      live "/add-ons/gmail", GoogleAddOnLive, :gmail
+      live "/add-ons/google-calendar", GoogleAddOnLive, :google_calendar
     end
 
     live_session :app,
@@ -266,6 +272,7 @@ defmodule VeejrWeb.Router do
       # Add-on pages. Each refuses to mount unless the instance offers it —
       # see Veejr.AddOns.
       live "/craps", CrapsLive
+      live "/add-ons/diary", DiaryLive
     end
 
     post "/users/update-password", UserSessionController, :update_password

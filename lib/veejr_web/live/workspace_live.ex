@@ -61,7 +61,12 @@ defmodule VeejrWeb.WorkspaceLive do
     if cursor && is_nil(before_id) do
       {:reply, %{error: "Invalid history cursor."}, socket}
     else
-      items = Messaging.list_history(scope.user, limit: 100, before_id: before_id)
+      items =
+        Messaging.list_history(scope.user,
+          limit: 100,
+          before_id: before_id,
+          exclude_kind: "self_diary"
+        )
 
       page =
         Enum.map(items, fn e ->
