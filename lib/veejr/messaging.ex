@@ -141,7 +141,11 @@ defmodule Veejr.Messaging do
 
   Every recipient must be the sender or an accepted friend of the sender.
   """
-  def send_batch(%User{} = sender, kind, envelopes, opts \\ []) when is_list(envelopes) do
+  def send_batch(sender, kind, envelopes, opts \\ [])
+
+  def send_batch(%User{}, "self_diary", _envelopes, _opts), do: {:error, :invalid_kind}
+
+  def send_batch(%User{} = sender, kind, envelopes, opts) when is_list(envelopes) do
     batch_id = normalize_client_batch_id(opt(opts, :client_batch_id)) || random_id()
     expires_at = effective_expires_at(opt(opts, :expires_at))
     max_displays = normalize_max_displays(opt(opts, :max_displays))
@@ -537,7 +541,7 @@ defmodule Veejr.Messaging do
     from(e in Envelope,
       where:
         e.public_id == ^public_id and e.sender_id == ^user_id and e.recipient_id == ^user_id and
-          e.kind in ^Envelope.self_kinds()
+          e.kind in ["self_note", "self_doc"]
     )
     |> Repo.one()
   end
@@ -974,7 +978,7 @@ defmodule Veejr.Messaging do
   """
   def receive_remote_notify(%User{} = remote_sender, %User{} = local_recipient, kind, public_id) do
     cond do
-      kind not in Envelope.kinds() ->
+      kind not in Envelope.kinds() or Envelope.self_kind?(kind) ->
         {:error, :bad_request}
 
       Repo.get_by(Envelope, public_id: public_id) ->
@@ -1233,7 +1237,7 @@ defmodule Veejr.Messaging do
       from(e in Envelope,
         left_join: n in assoc(e, :notification),
         where:
-          e.recipient_id == ^id and not is_nil(e.thread_key) and
+          e.recipient_id == ^id and not is_nil(e.thread_key) and e.kind != "self_diary" and
             (e.sender_id == ^id or n.state == "accepted") and
             (is_nil(e.expires_at) or e.expires_at > ^now) and
             (is_nil(e.max_displays) or e.display_count < e.max_displays),
@@ -1325,7 +1329,7 @@ defmodule Veejr.Messaging do
       from(e in Envelope,
         left_join: n in assoc(e, :notification),
         where:
-          e.recipient_id == ^id and e.thread_key == ^thread_key and
+          e.recipient_id == ^id and e.thread_key == ^thread_key and e.kind != "self_diary" and
             (e.sender_id == ^id or n.state == "accepted") and
             (is_nil(e.expires_at) or e.expires_at > ^now) and
             (is_nil(e.max_displays) or e.display_count < e.max_displays),
@@ -1383,7 +1387,7 @@ defmodule Veejr.Messaging do
 
   defp self_kinds_option(opts) do
     case Keyword.get(opts, :kinds) do
-      nil -> Envelope.self_kinds()
+      nil -> ~w(self_note self_doc)
       kinds when is_list(kinds) -> Enum.filter(kinds, &Envelope.self_kind?/1)
       kind when is_binary(kind) -> Enum.filter([kind], &Envelope.self_kind?/1)
     end
@@ -1428,6 +1432,12 @@ defmodule Veejr.Messaging do
       case opts[:before_id] do
         nil -> query
         before_id -> where(query, [e], e.id < ^before_id)
+      end
+
+    query =
+      case opts[:exclude_kind] do
+        nil -> query
+        kind -> where(query, [e], e.kind != ^kind)
       end
 
     query =

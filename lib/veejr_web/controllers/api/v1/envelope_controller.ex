@@ -13,7 +13,12 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
     with {:ok, kind} <- kind(params["kind"]),
          {:ok, before_id} <- cursor_id(user, params["cursor"]) do
       envelopes =
-        Messaging.list_history(user, kind: kind, before_id: before_id, limit: @page_size + 1)
+        Messaging.list_history(user,
+          kind: kind,
+          before_id: before_id,
+          limit: @page_size + 1,
+          exclude_kind: "self_diary"
+        )
 
       {page, next_cursor} = page(envelopes)
 

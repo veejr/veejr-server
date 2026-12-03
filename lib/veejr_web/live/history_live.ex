@@ -85,7 +85,8 @@ defmodule VeejrWeb.HistoryLive do
     user = socket.assigns.current_scope.user
 
     opts =
-      [limit: 200] ++ if(socket.assigns.kind == "all", do: [], else: [kind: socket.assigns.kind])
+      [limit: 200, exclude_kind: "self_diary"] ++
+        if(socket.assigns.kind == "all", do: [], else: [kind: socket.assigns.kind])
 
     history =
       user

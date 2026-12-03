@@ -2,13 +2,13 @@ defmodule Veejr.Messaging.Envelope do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @kinds ~w(message location note self_note self_doc)
+  @kinds ~w(message location note self_note self_doc self_diary)
 
   # Owner-only kinds: exactly one copy, addressed to the sender, never
   # notified or federated. `self_doc` carries its document type (spreadsheet,
   # page) *inside* the encrypted payload, so adding a document format does not
   # add a kind — and the server cannot tell one document type from another.
-  @self_kinds ~w(self_note self_doc)
+  @self_kinds ~w(self_note self_doc self_diary)
 
   schema "envelopes" do
     field :public_id, :string
@@ -65,7 +65,7 @@ defmodule Veejr.Messaging.Envelope do
   @doc "Kinds that must be a single owner-addressed copy with no notification."
   def self_kinds, do: @self_kinds
 
-  @doc "True for the owner-only kinds (`self_note`, `self_doc`)."
+  @doc "True for the owner-only kinds."
   def self_kind?(kind), do: kind in @self_kinds
 
   def changeset(envelope, attrs) do

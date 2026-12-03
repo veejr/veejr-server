@@ -1,11 +1,9 @@
 defmodule Veejr.AddOns do
   @moduledoc """
-  The catalogue of optional shared programs an instance can offer.
+  The catalogue of optional programs an instance can offer.
 
-  An add-on is a self-contained activity with its own page, its own state, and
-  its own invited roster. While one is off it is not linked, not routed, and
-  none of its assets are downloaded — a viewer of an instance that does not
-  offer craps cannot tell the code is in the release.
+  An add-on is a self-contained activity with its own page and trust model.
+  Disabled add-ons are hidden from navigation and reject direct access.
 
   ## Trust posture
 
@@ -35,7 +33,8 @@ defmodule Veejr.AddOns do
   A new add-on decides, and states somewhere a reader will find it:
 
     * its **trust posture** — `:sealed` if the server only relays what it
-      cannot read, `:refereed` if the server is a trusted participant;
+      cannot read, `:refereed` if the server is a trusted participant, or
+      `:external` for third-party content read through the instance;
     * **who may be invited** — local members, emailed guest capabilities in
       the manner of `Veejr.GuestConferences`, or federated `user@authority`
       friends, which is materially harder and nothing supports yet;
@@ -61,6 +60,36 @@ defmodule Veejr.AddOns do
       setting: :craps_enabled,
       path: "/craps",
       icon: "hero-cube"
+    },
+    %{
+      id: :gmail,
+      name: "Gmail",
+      summary: "Preview the sender, subject, and received time of recent inbox messages.",
+      trust: :external,
+      trust_note: "Google and this instance process inbox metadata when you connect.",
+      setting: :gmail_enabled,
+      path: "/add-ons/gmail",
+      icon: "hero-envelope"
+    },
+    %{
+      id: :google_calendar,
+      name: "Google Calendar",
+      summary: "See upcoming events from your primary Google calendar.",
+      trust: :external,
+      trust_note: "Google and this instance process event details when you connect.",
+      setting: :google_calendar_enabled,
+      path: "/add-ons/google-calendar",
+      icon: "hero-calendar-days"
+    },
+    %{
+      id: :diary,
+      name: "Diary",
+      summary: "Keep private, dated journal entries.",
+      trust: :sealed,
+      trust_note: "Your browser encrypts each entry's date, title, and text before saving.",
+      setting: :diary_enabled,
+      path: "/add-ons/diary",
+      icon: "hero-book-open"
     }
   ]
 

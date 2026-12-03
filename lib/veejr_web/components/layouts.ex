@@ -260,7 +260,7 @@ defmodule VeejrWeb.Layouts do
                   <.icon name="hero-user-plus" class="size-4" /> Manage contacts
                 </.link>
               </li>
-              <li :for={add_on <- @add_ons} :if={!@simple_mode}>
+              <li :for={add_on <- @add_ons} :if={add_on.id != :craps || !@simple_mode}>
                 <.link
                   navigate={add_on.path}
                   phx-click={JS.remove_attribute("open", to: "#primary-navigation-menu")}
