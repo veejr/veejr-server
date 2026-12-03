@@ -63,8 +63,8 @@
         <span class="landing-feature-icon"><.icon name="hero-key" class="size-5" /></span>
         <h3>Your keys, your data.</h3>
         <p>
-          Encryption keys are born on your device. The server only ever holds ciphertext it
-          cannot read.
+          Encryption keys are generated on your device. The server cannot read your
+          end-to-end encrypted messages, locations, or map notes.
         </p>
       </div>
       <div class="landing-feature">
@@ -91,6 +91,21 @@
           crowd.
         </p>
       </div>
+    </section>
+
+    <section
+      :if={@gmail_enabled?}
+      id="landing-gmail"
+      class="mt-14 rounded-2xl border border-base-300 p-6 sm:mt-16"
+    >
+      <h2 class="text-xl font-semibold">Preview your Gmail inbox</h2>
+      <p class="mt-2 max-w-2xl leading-7 opacity-75">
+        Connect your Google account to see recent senders, subjects, received times, and unread
+        status in Veejr. You choose when to connect and can disconnect at any time.
+      </p>
+      <.link href={~p"/privacy/gmail"} class="mt-3 inline-block text-primary underline">
+        Gmail privacy policy
+      </.link>
     </section>
 
     <%!-- Own your instance --%>

@@ -37,11 +37,25 @@ defmodule VeejrWeb.GoogleAddOnControllerTest do
     {:ok, gmail, _} = live(log_in_user(conn, user), "/add-ons/gmail")
     {:ok, calendar, _} = live(log_in_user(conn, user), "/add-ons/google-calendar")
     assert has_element?(gmail, "#google-connect-form[action='/add-ons/google/gmail/connect']")
+    assert has_element?(gmail, "#google-gmail-privacy[href='/privacy/gmail']")
+    refute has_element?(calendar, "#google-gmail-privacy")
 
     assert has_element?(
              calendar,
              "#google-connect-form[action='/add-ons/google/google-calendar/connect']"
            )
+  end
+
+  test "the public homepage links to the Gmail privacy policy", %{conn: conn} do
+    home = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
+
+    assert [_] =
+             home
+             |> LazyHTML.query("#landing-gmail a[href='/privacy/gmail']")
+             |> LazyHTML.to_tree()
+
+    policy = conn |> get(~p"/privacy/gmail") |> html_response(200) |> LazyHTML.from_document()
+    assert [_] = policy |> LazyHTML.query("#gmail-privacy-policy") |> LazyHTML.to_tree()
   end
 
   test "a Gmail grant belongs to the initiating Veejr browser session", %{conn: conn} do
