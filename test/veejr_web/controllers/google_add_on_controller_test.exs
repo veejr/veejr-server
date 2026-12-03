@@ -53,7 +53,20 @@ defmodule VeejrWeb.GoogleAddOnControllerTest do
     other_session = session_id(second_browser)
 
     started = post(browser, "/add-ons/google/gmail/connect")
-    url = started |> redirected_to() |> URI.parse()
+    assert get_resp_header(started, "location") == []
+    assert get_resp_header(started, "cache-control") == ["no-store"]
+    assert get_resp_header(started, "referrer-policy") == ["no-referrer"]
+    assert [policy] = get_resp_header(started, "content-security-policy")
+    assert policy =~ "form-action 'self'"
+
+    url =
+      started
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("#google-oauth-handoff")
+      |> LazyHTML.attribute("href")
+      |> List.first()
+      |> URI.parse()
     query = URI.decode_query(url.query)
     assert url.host == "accounts.google.com"
     assert query["code_challenge_method"] == "S256"
