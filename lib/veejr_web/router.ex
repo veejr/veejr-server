@@ -68,6 +68,7 @@ defmodule VeejrWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/privacy/gmail", PageController, :gmail_privacy
     get "/avatars/:username", AvatarController, :show
   end
 

@@ -70,6 +70,14 @@ defmodule VeejrWeb.GoogleAddOnLive do
         <article :if={!@connected?} class="space-y-4 rounded-2xl border border-base-300 p-6">
           <h2 class="text-lg font-semibold">Connect your Google account</h2>
           <p class="text-sm text-base-content/70">{@add_on.trust_note}</p>
+          <.link
+            :if={@service == :gmail}
+            id="google-gmail-privacy"
+            href={~p"/privacy/gmail"}
+            class="inline-block text-sm text-primary underline"
+          >
+            Gmail privacy policy
+          </.link>
           <%= if @configured? do %>
             <p class="text-sm text-base-content/65">
               Access is read-only and expires. You can disconnect from this browser session at any time.
