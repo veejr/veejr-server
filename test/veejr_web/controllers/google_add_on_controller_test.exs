@@ -67,6 +67,7 @@ defmodule VeejrWeb.GoogleAddOnControllerTest do
       |> LazyHTML.attribute("href")
       |> List.first()
       |> URI.parse()
+
     query = URI.decode_query(url.query)
     assert url.host == "accounts.google.com"
     assert query["code_challenge_method"] == "S256"
