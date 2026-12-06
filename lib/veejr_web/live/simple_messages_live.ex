@@ -279,10 +279,10 @@ defmodule VeejrWeb.SimpleMessagesLive do
             {if(@mine, do: "You", else: sender_name(@envelope.sender))}
           </span>
           <time
-            datetime={DateTime.to_iso8601(@envelope.inserted_at)}
+            datetime={DateTime.to_iso8601(Veejr.Messaging.Envelope.shown_at(@envelope))}
             class="shrink-0 text-xs opacity-50"
           >
-            {Calendar.strftime(@envelope.inserted_at, "%b %d, %H:%M")} UTC
+            {Calendar.strftime(Veejr.Messaging.Envelope.shown_at(@envelope), "%b %d, %H:%M")} UTC
           </time>
         </p>
         <%!-- Filled in by the browser; the server never holds the plaintext. --%>

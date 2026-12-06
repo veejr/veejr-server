@@ -259,6 +259,48 @@ defmodule Veejr.MessagingScheduleTest do
     end
   end
 
+  describe "where a scheduled message appears" do
+    test "threads place it at its delivery time, not when it was written" do
+      %{sender: sender, recipient: recipient} = pair()
+      deliver_at = DateTime.add(DateTime.utc_now(:second), 3600)
+
+      # Written first, due in an hour; an ordinary message follows it.
+      {:ok, _batch, []} = schedule(sender, recipient, deliver_at)
+
+      {:ok, _batch, _} =
+        Messaging.send_batch(sender, "message", [
+          %{"recipient_id" => sender.id, "ciphertext" => "now-self", "nonce" => "n3"},
+          %{"recipient_id" => recipient.id, "ciphertext" => "now", "nonce" => "n4"}
+        ])
+
+      # The sender sees it after the ordinary message even before release.
+      assert Enum.map(
+               Messaging.list_thread_envelopes(sender, thread_key(sender)),
+               & &1.ciphertext
+             ) ==
+               ["now-self", "self-copy"]
+
+      Messaging.dispatch_due_sends(DateTime.add(deliver_at, 60))
+
+      # The recipient opens both (friends ask first in this setup).
+      for n <- Messaging.list_pending_notifications(recipient),
+          do: {:ok, _} = Messaging.accept_notification(recipient, n.id)
+
+      later = Messaging.list_thread_envelopes(recipient, thread_key(recipient))
+      assert Enum.map(later, & &1.ciphertext) == ["now", "for-recipient"]
+      assert Envelope.shown_at(List.last(later)) == deliver_at
+    end
+  end
+
+  defp thread_key(user) do
+    Repo.one!(
+      from e in Envelope,
+        where: e.recipient_id == ^user.id and e.kind == "message",
+        select: e.thread_key,
+        limit: 1
+    )
+  end
+
   defp pair do
     sender = user_with_keys("sender")
     recipient = user_with_keys("recipient")

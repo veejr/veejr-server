@@ -966,10 +966,10 @@ defmodule VeejrWeb.MessagingComponents do
           id={"message-meta-#{@envelope.public_id}"}
         >
           <time
-            datetime={DateTime.to_iso8601(@envelope.inserted_at)}
+            datetime={DateTime.to_iso8601(Envelope.shown_at(@envelope))}
             data-role="message-timestamp"
           >
-            {Calendar.strftime(@envelope.inserted_at, "%b %d, %Y · %H:%M UTC")}
+            {Calendar.strftime(Envelope.shown_at(@envelope), "%b %d, %Y · %H:%M UTC")}
           </time>
           <span :if={@envelope.edited_at} class="ml-1">edited</span>
           <span :if={@envelope.expires_at} class="ml-1">
