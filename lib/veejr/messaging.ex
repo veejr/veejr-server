@@ -1334,7 +1334,8 @@ defmodule Veejr.Messaging do
             (is_nil(e.expires_at) or e.expires_at > ^now) and
             (is_nil(e.max_displays) or e.display_count < e.max_displays),
         preload: [:sender],
-        order_by: [desc: e.id]
+        # Envelope.shown_at/1: scheduled copies sit at their delivery time.
+        order_by: [desc: coalesce(e.deliver_at, e.inserted_at), desc: e.id]
       )
 
     query =

@@ -72,6 +72,9 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
       created_at: envelope.inserted_at,
       edited_at: envelope.edited_at,
       delivered_at: envelope.delivered_at,
+      # Scheduled sends: when this copy is (or was) due, so clients can place
+      # it at its delivery time; null for ordinary messages.
+      deliver_at: envelope.deliver_at,
       expires_at: envelope.expires_at,
       max_displays: envelope.max_displays,
       display_count: envelope.display_count

@@ -62,6 +62,15 @@ defmodule Veejr.Messaging.Envelope do
 
   def kinds, do: @kinds
 
+  @doc """
+  When the envelope belongs in a conversation: a scheduled copy at its
+  delivery time, everything else when it was stored. Threads are ordered and
+  time-stamped by this, so a scheduled message appears where it arrived, not
+  where it was written.
+  """
+  def shown_at(%__MODULE__{deliver_at: %DateTime{} = at}), do: at
+  def shown_at(%__MODULE__{inserted_at: at}), do: at
+
   @doc "Kinds that must be a single owner-addressed copy with no notification."
   def self_kinds, do: @self_kinds
 
