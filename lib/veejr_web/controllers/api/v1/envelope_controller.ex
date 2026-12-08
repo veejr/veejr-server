@@ -22,10 +22,14 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
 
       {page, next_cursor} = page(envelopes)
 
+      # Handing a copy to the recipient's client is what delivery means.
+      Messaging.mark_envelopes_delivered(user, Enum.map(page, & &1.id))
+      receipts = Messaging.receipts_for_envelopes(user, page)
+
       conn
       |> put_resp_header("cache-control", "no-store")
       |> json(%{
-        envelopes: Enum.map(page, &render_envelope(&1, user)),
+        envelopes: Enum.map(page, &render_envelope(&1, user, receipts)),
         next_cursor: next_cursor
       })
     else
@@ -58,7 +62,7 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
     end
   end
 
-  defp render_envelope(envelope, user) do
+  defp render_envelope(envelope, user, receipts) do
     %{
       public_id: envelope.public_id,
       batch_id: envelope.batch_id,
@@ -77,9 +81,40 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
       deliver_at: envelope.deliver_at,
       expires_at: envelope.expires_at,
       max_displays: envelope.max_displays,
-      display_count: envelope.display_count
+      display_count: envelope.display_count,
+      receipts: render_receipts(receipts[envelope.batch_id], envelope, user)
     }
   end
+
+  # Marks incoming envelopes read, by public id: `{"public_ids": [...]}`.
+  # Ids the caller cannot mark are ignored; the response counts those marked.
+  def read(conn, %{"public_ids" => public_ids}) when is_list(public_ids) do
+    {:ok, count} = Messaging.mark_envelopes_read(conn.assigns.current_scope.user, public_ids)
+    json(conn, %{marked: count})
+  end
+
+  def read(conn, _params) do
+    Response.error(conn, :bad_request, "invalid_request", "public_ids must be a list.")
+  end
+
+  # Only your own sent messages carry receipts; null otherwise, and for
+  # messages sent before receipts existed.
+  defp render_receipts(nil, _envelope, _user), do: nil
+
+  defp render_receipts(receipts, %{sender_id: id}, %{id: id}) do
+    Enum.map(receipts, fn receipt ->
+      %{
+        recipient: %{
+          id: to_string(receipt.recipient.id),
+          handle: Address.handle(receipt.recipient)
+        },
+        delivered_at: receipt.delivered_at,
+        read_at: receipt.read_at
+      }
+    end)
+  end
+
+  defp render_receipts(_receipts, _envelope, _user), do: nil
 
   defp invalid_cursor(conn) do
     Response.error(conn, :bad_request, "invalid_cursor", "The history cursor is not valid.")

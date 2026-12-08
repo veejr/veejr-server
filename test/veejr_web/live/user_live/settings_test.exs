@@ -24,6 +24,21 @@ defmodule VeejrWeb.UserLive.SettingsTest do
       refute has_element?(view, "button[phx-click='delete_account']")
     end
 
+    test "turns read receipts off and on", %{conn: conn} do
+      user = user_fixture()
+      {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")
+
+      assert has_element?(view, "#read-receipts-toggle[checked]")
+
+      view |> element("#read-receipts-toggle") |> render_click()
+      refute has_element?(view, "#read-receipts-toggle[checked]")
+      refute Accounts.get_user!(user.id).read_receipts
+
+      view |> element("#read-receipts-toggle") |> render_click()
+      assert has_element?(view, "#read-receipts-toggle[checked]")
+      assert Accounts.get_user!(user.id).read_receipts
+    end
+
     test "turns online status off and stops recording it", %{conn: conn} do
       user = user_fixture()
       {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")

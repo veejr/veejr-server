@@ -160,6 +160,17 @@ defmodule Veejr.Accounts do
   end
 
   @doc """
+  Turns read receipts on or off. Mutual: while off, senders do not see when
+  this user read their messages and this user does not see when others read
+  theirs. Delivery receipts are unaffected.
+  """
+  def set_read_receipts(%User{} = user, enabled?) when is_boolean(enabled?) do
+    user
+    |> User.read_receipts_changeset(%{read_receipts: enabled?})
+    |> Repo.update()
+  end
+
+  @doc """
   Turns the user's online status on or off for their friends.
 
   Switching off drops the live presence record immediately rather than

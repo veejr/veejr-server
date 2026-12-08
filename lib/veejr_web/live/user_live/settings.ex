@@ -153,6 +153,31 @@ defmodule VeejrWeb.UserLive.Settings do
 
       <div class="divider" />
 
+      <section id="read-receipts-settings">
+        <h2 class="text-lg font-semibold">Read receipts</h2>
+        <p class="mt-1 text-sm opacity-70">
+          Let people you message see when you've read what they sent. This works both
+          ways: with it off, you won't see when others read your messages either.
+          Senders always see when a message was delivered.
+        </p>
+        <label class="mt-3 flex cursor-pointer items-center gap-3">
+          <input
+            id="read-receipts-toggle"
+            type="checkbox"
+            checked={@current_scope.user.read_receipts}
+            phx-click="toggle_read_receipts"
+            class="toggle toggle-primary toggle-sm"
+          />
+          <span class="text-sm">
+            {if @current_scope.user.read_receipts,
+              do: "Senders can see when you've read their messages",
+              else: "Read receipts are off"}
+          </span>
+        </label>
+      </section>
+
+      <div class="divider" />
+
       <section id="push-setup" phx-hook="PushSetup" data-vapid-key={@vapid_key}>
         <h2 class="text-lg font-semibold">Push notifications</h2>
         <p class="mt-1 text-sm opacity-70">
@@ -433,6 +458,18 @@ defmodule VeejrWeb.UserLive.Settings do
 
       {:error, _changeset} ->
         {:noreply, put_flash(socket, :error, "Could not change your online status.")}
+    end
+  end
+
+  def handle_event("toggle_read_receipts", _params, socket) do
+    user = socket.assigns.current_scope.user
+
+    case Accounts.set_read_receipts(user, !user.read_receipts) do
+      {:ok, user} ->
+        {:noreply, assign(socket, :current_scope, Accounts.Scope.for_user(user))}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Could not change your read receipts.")}
     end
   end
 

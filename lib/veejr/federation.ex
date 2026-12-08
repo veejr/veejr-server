@@ -339,6 +339,8 @@ defmodule Veejr.Federation do
   # A peer speaks only for its own users, and no instance has this many
   # people friends with one peer's users in a single heartbeat.
   @max_presence_entries 200
+  # Envelope ids per read-receipt report, in either direction.
+  @max_receipt_ids 500
 
   ## Presence — synchronous, best-effort, never queued.
   #
@@ -576,6 +578,58 @@ defmodule Veejr.Federation do
   end
 
   def handle_key_update(_, _), do: {:error, :bad_request}
+
+  @doc """
+  Queues a report to `authority` that local `reader` read the listed envelopes
+  its users sent. Only a row insert, like `enqueue_notify/3`; the caller kicks
+  the outbox. Readers with read receipts off are never reported.
+  """
+  def enqueue_read_receipts(%User{host: nil} = reader, authority, public_ids, read_at)
+      when is_binary(authority) and is_list(public_ids) do
+    if reader.read_receipts do
+      public_ids
+      |> Enum.chunk_every(@max_receipt_ids)
+      |> Enum.each(fn ids ->
+        Veejr.Federation.Outbox.enqueue(authority, "/api/federation/read_receipt", %{
+          from: %{username: reader.username, authority: Veejr.instance_authority()},
+          public_ids: ids,
+          read_at: DateTime.to_iso8601(read_at)
+        })
+      end)
+    end
+
+    :ok
+  end
+
+  @doc """
+  Handles a verified peer's report that one of its users read envelopes this
+  instance sent them. The reader must be a known contact on the speaking
+  instance, and only copies addressed to that reader are touched — see
+  `Veejr.Messaging.apply_remote_read_receipts/3`.
+  """
+  def handle_read_receipt(
+        %{
+          "from" => %{"username" => username, "authority" => authority},
+          "public_ids" => public_ids,
+          "read_at" => read_at
+        },
+        verified_authority
+      )
+      when is_binary(username) and is_list(public_ids) and is_binary(read_at) do
+    with :ok <- validate_origin(username, authority, verified_authority),
+         {:ok, read_at, _offset} <- DateTime.from_iso8601(read_at),
+         %User{} = reader <-
+           Repo.get_by(User, username: username, host: authority) || {:error, :unknown_recipient} do
+      ids = Enum.take(public_ids, @max_receipt_ids)
+      read_at = DateTime.truncate(read_at, :second)
+      {:ok, Veejr.Messaging.apply_remote_read_receipts(reader, ids, read_at)}
+    else
+      {:error, reason} when is_atom(reason) or is_tuple(reason) -> {:error, reason}
+      _ -> {:error, :bad_request}
+    end
+  end
+
+  def handle_read_receipt(_, _), do: {:error, :bad_request}
 
   @doc """
   Fetches the ciphertext of a remote envelope from its origin instance. The

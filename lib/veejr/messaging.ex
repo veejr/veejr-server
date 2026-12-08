@@ -1108,10 +1108,201 @@ defmodule Veejr.Messaging do
       |> Ecto.Changeset.change(delivered_at: DateTime.utc_now(:second))
       |> Repo.update()
 
+    broadcast_receipts([{envelope.sender_id, envelope.batch_id}])
     envelope
   end
 
   defp mark_delivered(envelope), do: envelope
+
+  ## Delivery and read receipts
+  #
+  # Each recipient has their own copy of a batch, so a receipt is two stamps on
+  # that copy: `delivered_at` when one of the recipient's clients first has it,
+  # `read_at` when they open the conversation. A sender reads them back through
+  # `receipts_for/2`. Copies with `tracks_receipts` false predate receipts and
+  # are neither stamped nor reported.
+
+  # Bounds each `IN` list well under SQLite's bound-parameter limit.
+  @receipt_chunk 500
+
+  @doc """
+  Marks every undelivered incoming copy addressed to `user` as delivered, and
+  tells the senders. Called when one of the user's clients connects.
+  """
+  def mark_all_delivered(%User{id: id}) do
+    from(e in Envelope,
+      join: n in assoc(e, :notification),
+      where:
+        e.recipient_id == ^id and e.sender_id != ^id and e.tracks_receipts and
+          is_nil(e.delivered_at)
+    )
+    |> stamp_receipts(:delivered_at)
+  end
+
+  @doc """
+  Marks the given incoming copies addressed to `user` as delivered — those a
+  connected client has just been handed. Ids of other users' copies are
+  ignored.
+  """
+  def mark_envelopes_delivered(%User{id: id}, envelope_ids) when is_list(envelope_ids) do
+    envelope_ids
+    |> Enum.filter(&is_integer/1)
+    |> Enum.uniq()
+    |> Enum.chunk_every(@receipt_chunk)
+    |> Enum.reduce(0, fn ids, total ->
+      count =
+        from(e in Envelope,
+          join: n in assoc(e, :notification),
+          where:
+            e.id in ^ids and e.recipient_id == ^id and e.sender_id != ^id and
+              e.tracks_receipts and is_nil(e.delivered_at)
+        )
+        |> stamp_receipts(:delivered_at)
+
+      total + count
+    end)
+  end
+
+  @doc """
+  Records that a remote recipient's instance accepted our announcement of
+  `public_id`: the closest a sender can see of delivery to another instance.
+  """
+  def mark_remote_notified(public_id) when is_binary(public_id) do
+    from(e in Envelope,
+      join: r in assoc(e, :recipient),
+      where:
+        e.public_id == ^public_id and not is_nil(r.host) and e.tracks_receipts and
+          is_nil(e.delivered_at)
+    )
+    |> stamp_receipts(:delivered_at)
+  end
+
+  @doc """
+  Applies read receipts a remote instance reported for its user `reader`.
+  Only copies this instance sent to that very user are touched, so a peer can
+  speak only for its own users' reads.
+  """
+  def apply_remote_read_receipts(%User{host: host} = reader, public_ids, %DateTime{} = read_at)
+      when is_binary(host) and is_list(public_ids) do
+    now = DateTime.utc_now(:second)
+    # A peer's clock may run ahead; never record a read in the future.
+    read_at = if DateTime.compare(read_at, now) == :gt, do: now, else: read_at
+
+    public_ids
+    |> Enum.filter(&is_binary/1)
+    |> Enum.uniq()
+    |> Enum.take(@receipt_chunk)
+    |> case do
+      [] ->
+        0
+
+      ids ->
+        from(e in Envelope,
+          where:
+            e.public_id in ^ids and e.recipient_id == ^reader.id and e.tracks_receipts and
+              is_nil(e.read_at)
+        )
+        |> stamp_receipts(:read_at, read_at)
+    end
+  end
+
+  # Stamps `column` (and `delivered_at`, since reading implies delivery) on the
+  # copies `query` selects, then tells their senders. Returns the count.
+  defp stamp_receipts(query, column, at \\ DateTime.utc_now(:second)) do
+    rows =
+      query
+      |> select([e], {e.id, e.sender_id, e.batch_id})
+      |> Repo.all()
+
+    rows
+    |> Enum.chunk_every(@receipt_chunk)
+    |> Enum.each(fn chunk ->
+      ids = Enum.map(chunk, &elem(&1, 0))
+      Repo.update_all(from(e in Envelope, where: e.id in ^ids), set: [{column, at}])
+
+      if column == :read_at do
+        from(e in Envelope, where: e.id in ^ids and is_nil(e.delivered_at))
+        |> Repo.update_all(set: [delivered_at: at])
+      end
+    end)
+
+    rows
+    |> Enum.map(fn {_id, sender_id, batch_id} -> {sender_id, batch_id} end)
+    |> broadcast_receipts()
+
+    length(rows)
+  end
+
+  # Tells each local sender which of their batches have new receipts, so open
+  # conversations refresh. Remote senders learn of reads through federation.
+  defp broadcast_receipts([]), do: :ok
+
+  defp broadcast_receipts(pairs) do
+    pairs
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.each(fn {sender_id, batch_ids} ->
+      Phoenix.PubSub.broadcast(
+        Veejr.PubSub,
+        topic(sender_id),
+        {:veejr_receipts, Enum.uniq(batch_ids)}
+      )
+    end)
+  end
+
+  @doc """
+  Receipts for batches `viewer` sent, as `%{batch_id => [receipt]}` where each
+  receipt is `%{recipient: %User{}, delivered_at: _, read_at: _}`, recipients
+  in handle order. Batches sent before receipts existed are absent.
+
+  `read_at` is nil unless both the viewer and that recipient have read
+  receipts on: the setting is mutual.
+  """
+  def receipts_for(%User{id: id} = viewer, batch_ids) when is_list(batch_ids) do
+    batch_ids
+    |> Enum.filter(&is_binary/1)
+    |> Enum.uniq()
+    |> Enum.chunk_every(@receipt_chunk)
+    |> Enum.flat_map(fn ids ->
+      from(e in Envelope,
+        join: r in assoc(e, :recipient),
+        where:
+          e.sender_id == ^id and e.recipient_id != ^id and e.batch_id in ^ids and
+            e.tracks_receipts,
+        select: {e.batch_id, e.delivered_at, e.read_at, r}
+      )
+      |> Repo.all()
+    end)
+    |> Enum.group_by(&elem(&1, 0), fn {_batch, delivered_at, read_at, recipient} ->
+      %{
+        recipient: recipient,
+        delivered_at: delivered_at,
+        read_at: if(viewer.read_receipts and recipient.read_receipts, do: read_at)
+      }
+    end)
+    |> Map.new(fn {batch_id, receipts} ->
+      {batch_id, Enum.sort_by(receipts, &Social.Address.handle(&1.recipient))}
+    end)
+  end
+
+  @doc "`receipts_for/2` over the batches `viewer` sent among `envelopes`."
+  def receipts_for_envelopes(%User{id: id} = viewer, envelopes) when is_list(envelopes) do
+    batch_ids = for %Envelope{sender_id: ^id, batch_id: batch_id} <- envelopes, do: batch_id
+    receipts_for(viewer, batch_ids)
+  end
+
+  @doc """
+  Collapses one batch's receipts to the furthest stage every recipient has
+  reached: `:read`, `:delivered` or `:sent`.
+  """
+  def receipt_stage([]), do: :sent
+
+  def receipt_stage(receipts) when is_list(receipts) do
+    cond do
+      Enum.all?(receipts, & &1.read_at) -> :read
+      Enum.all?(receipts, & &1.delivered_at) -> :delivered
+      true -> :sent
+    end
+  end
 
   ## History
 
@@ -1271,35 +1462,74 @@ defmodule Veejr.Messaging do
   end
 
   @doc "Marks every accepted incoming item in a conversation as read."
-  def mark_conversation_read(%User{id: id}, thread_key) when is_binary(thread_key) do
-    now = DateTime.utc_now(:second)
-
-    from(e in Envelope,
-      left_join: n in assoc(e, :notification),
-      where:
-        e.recipient_id == ^id and e.sender_id != ^id and e.thread_key == ^thread_key and
-          n.state == "accepted" and is_nil(e.read_at)
-    )
-    |> Repo.update_all(set: [read_at: now])
-
+  def mark_conversation_read(%User{} = user, thread_key) when is_binary(thread_key) do
+    {:ok, _count} = mark_conversations_read(user, [thread_key])
     :ok
   end
 
-  @doc "Marks accepted incoming items in the selected conversations as read."
-  def mark_conversations_read(%User{id: id}, thread_keys) when is_list(thread_keys) do
+  @doc """
+  Marks accepted incoming items in the selected conversations as read, tells
+  local senders, and — when the reader has read receipts on — reports the
+  reads to remote senders' instances.
+  """
+  def mark_conversations_read(%User{id: id} = user, thread_keys) when is_list(thread_keys) do
     keys = thread_keys |> Enum.filter(&is_binary/1) |> Enum.uniq() |> Enum.take(100)
+    mark_read(user, unread_incoming(id) |> where([e], e.thread_key in ^keys))
+  end
+
+  @doc """
+  Marks the given accepted incoming envelopes as read — for clients that show
+  messages one by one rather than as conversations. Ids of envelopes that are
+  not the user's, not accepted, or already read are ignored.
+  """
+  def mark_envelopes_read(%User{id: id} = user, public_ids) when is_list(public_ids) do
+    ids = public_ids |> Enum.filter(&is_binary/1) |> Enum.uniq() |> Enum.take(@receipt_chunk)
+    mark_read(user, unread_incoming(id) |> where([e], e.public_id in ^ids))
+  end
+
+  defp unread_incoming(user_id) do
+    from(e in Envelope,
+      left_join: n in assoc(e, :notification),
+      where:
+        e.recipient_id == ^user_id and e.sender_id != ^user_id and n.state == "accepted" and
+          is_nil(e.read_at)
+    )
+  end
+
+  defp mark_read(%User{} = user, unread) do
     now = DateTime.utc_now(:second)
 
-    {count, _} =
-      from(e in Envelope,
-        left_join: n in assoc(e, :notification),
-        where:
-          e.recipient_id == ^id and e.sender_id != ^id and e.thread_key in ^keys and
-            n.state == "accepted" and is_nil(e.read_at)
-      )
+    # Copies from before receipts existed still clear the unread count; they
+    # just report nothing.
+    remote = if user.read_receipts, do: remote_read_targets(unread), else: []
+
+    {untracked, _} =
+      unread
+      |> where([e], not e.tracks_receipts)
       |> Repo.update_all(set: [read_at: now])
 
-    {:ok, count}
+    tracked = unread |> where([e], e.tracks_receipts) |> stamp_receipts(:read_at, now)
+
+    Enum.each(remote, fn {authority, public_ids} ->
+      Veejr.Federation.enqueue_read_receipts(user, authority, public_ids, now)
+    end)
+
+    if remote != [], do: Veejr.Federation.Outbox.kick()
+
+    {:ok, untracked + tracked}
+  end
+
+  # Remote senders' authorities and the public ids of their copies about to be
+  # marked read, so each origin instance can be told once.
+  defp remote_read_targets(unread) do
+    from([e] in unread,
+      join: s in assoc(e, :sender),
+      where: not is_nil(s.host) and e.tracks_receipts,
+      select: {s.host, e.public_id}
+    )
+    |> Repo.all()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.to_list()
   end
 
   @doc "Archives several owner-visible conversation instances as one operation."

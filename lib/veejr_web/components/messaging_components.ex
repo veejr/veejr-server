@@ -892,6 +892,8 @@ defmodule VeejrWeb.MessagingComponents do
   attr :user, User, required: true
   attr :mine, :boolean, required: true
   attr :profile_click, :string, default: nil
+  attr :receipts, :any, default: nil, doc: "this batch's receipts, for your own messages"
+  attr :latest_sent, :boolean, default: false
 
   def message_bubble(assigns) do
     ~H"""
@@ -979,6 +981,13 @@ defmodule VeejrWeb.MessagingComponents do
             <.icon name="hero-eye" class="inline size-3.5" /> {@envelope.max_displays -
               @envelope.display_count}
           </span>
+          <.receipt_status
+            :if={@mine && @receipts}
+            id={"receipt-#{@envelope.public_id}"}
+            receipts={@receipts}
+            expanded={@latest_sent}
+            class="ml-1"
+          />
           <button
             type="button"
             data-role="reply-message"
@@ -1014,6 +1023,115 @@ defmodule VeejrWeb.MessagingComponents do
     </div>
     """
   end
+
+  @doc """
+  Where one of your messages has got to: Sent, Delivered or Read, from
+  `Veejr.Messaging.receipts_for/2`. Every sent message carries the icon, with
+  each recipient's times in its tooltip; the `expanded` one (your latest
+  message) also spells the stage out, and in a group lists who has seen it.
+  """
+  attr :id, :string, required: true
+  attr :receipts, :list, required: true
+  attr :expanded, :boolean, default: false
+  attr :class, :any, default: nil
+
+  def receipt_status(assigns) do
+    receipts = assigns.receipts
+    stage = Veejr.Messaging.receipt_stage(receipts)
+
+    assigns =
+      assign(assigns,
+        stage: stage,
+        group: length(receipts) > 1,
+        label: receipt_label(stage, receipts),
+        details: Enum.map_join(receipts, "\n", &receipt_line/1)
+      )
+
+    ~H"""
+    <span
+      id={@id}
+      data-role="message-receipt"
+      data-receipt-stage={@stage}
+      title={@details}
+      class={["inline-flex items-center gap-1 align-middle", @class]}
+    >
+      <.icon
+        name={receipt_icon(@stage)}
+        class={["size-3.5", @stage == :read && "text-primary opacity-100"]}
+      />
+      <span class="sr-only">{@label}</span>
+      <%= cond do %>
+        <% @expanded and @group -> %>
+          <details id={"#{@id}-details"} class="inline-block">
+            <summary class="cursor-pointer list-none hover:underline" aria-hidden="true">
+              {@label}
+            </summary>
+            <ul class="mt-1 space-y-0.5 rounded-lg bg-base-200 px-2 py-1 text-left">
+              <li :for={receipt <- @receipts} data-role="receipt-recipient">
+                {receipt_line(receipt)}
+              </li>
+            </ul>
+          </details>
+        <% @expanded -> %>
+          <span aria-hidden="true">{@label}</span>
+        <% true -> %>
+      <% end %>
+    </span>
+    """
+  end
+
+  defp receipt_icon(:sent), do: "hero-check"
+  defp receipt_icon(:delivered), do: "hero-check-circle"
+  defp receipt_icon(:read), do: "hero-check-circle-solid"
+
+  defp receipt_label(stage, [receipt]) do
+    case stage do
+      :read -> "Read #{receipt_time(receipt.read_at)}"
+      :delivered -> "Delivered"
+      :sent -> "Sent"
+    end
+  end
+
+  defp receipt_label(_stage, receipts) do
+    total = length(receipts)
+    read = Enum.count(receipts, & &1.read_at)
+    delivered = Enum.count(receipts, & &1.delivered_at)
+
+    cond do
+      read > 0 -> "Seen by #{read} of #{total}"
+      delivered > 0 -> "Delivered to #{delivered} of #{total}"
+      true -> "Sent"
+    end
+  end
+
+  defp receipt_line(%{recipient: recipient} = receipt) do
+    status =
+      cond do
+        receipt.read_at -> "read #{receipt_time(receipt.read_at)}"
+        receipt.delivered_at -> "delivered #{receipt_time(receipt.delivered_at)}"
+        true -> "sent"
+      end
+
+    "#{recipient.display_name || Social.Address.handle(recipient)} — #{status}"
+  end
+
+  defp receipt_time(at), do: Calendar.strftime(at, "%b %d, %H:%M UTC")
+
+  @doc """
+  The batch id of the newest message in `envelopes` that `user_id` sent, or
+  nil: the one message whose receipt is spelled out.
+  """
+  def latest_sent_batch(envelopes, user_id) when is_list(envelopes) do
+    envelopes
+    |> Enum.filter(&(&1.sender_id == user_id))
+    |> List.last()
+    |> case do
+      nil -> nil
+      envelope -> envelope.batch_id
+    end
+  end
+
+  def latest_sent_batch(_envelopes, _user_id), do: nil
 
   # What the notes hook writes onto the card once it has decrypted the note:
   # its colour, title, dates, state and accessibility labels. They are not in

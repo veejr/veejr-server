@@ -20,6 +20,9 @@ defmodule VeejrWeb.LiveNotify do
     if connected?(socket) do
       Messaging.subscribe(user)
       WatchParties.subscribe()
+      # A connected app page is one of the user's clients: whatever reached
+      # their account so far has now reached them.
+      Messaging.mark_all_delivered(user)
     end
 
     socket =
@@ -94,6 +97,10 @@ defmodule VeejrWeb.LiveNotify do
   end
 
   defp handle_info({:veejr_notification, notification}, socket) do
+    Messaging.mark_envelopes_delivered(socket.assigns.current_scope.user, [
+      notification.envelope_id
+    ])
+
     socket =
       socket
       |> assign(
@@ -111,6 +118,14 @@ defmodule VeejrWeb.LiveNotify do
     else
       {:halt, socket}
     end
+  end
+
+  # Receipts concern only the conversation views; stop them here so views
+  # without a catch-all `handle_info/2` never see them.
+  defp handle_info({:veejr_receipts, _batch_ids}, socket) do
+    if socket.view in [VeejrWeb.MessagesLive, VeejrWeb.SimpleMessagesLive],
+      do: {:cont, socket},
+      else: {:halt, socket}
   end
 
   defp handle_info(_message, socket), do: {:cont, socket}
