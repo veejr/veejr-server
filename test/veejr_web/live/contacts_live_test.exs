@@ -435,4 +435,30 @@ defmodule VeejrWeb.ContactsLiveTest do
     <<0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x11, 0x08, 512::16, 512::16, 0::size(12)-unit(8), 0xFF,
       0xD9>>
   end
+
+  test "searching by name finds people and adds them in one tap", %{
+    conn: conn,
+    user: user,
+    friend: friend
+  } do
+    stranger = user_fixture(%{username: "zelda_found", display_name: "Zelda Quill"})
+
+    {:ok, view, _html} = live(conn, "/contacts")
+
+    view |> form("#add-friend-form", %{"username" => "quill"}) |> render_change()
+    assert has_element?(view, "#person-#{stranger.id}", "Zelda Quill")
+    assert has_element?(view, "#add-person-#{stranger.id}")
+
+    view |> element("#add-person-#{stranger.id}") |> render_click()
+    assert has_element?(view, "#person-#{stranger.id}", "Requested")
+    assert %{status: "pending"} = Social.get_friendship_between(user.id, stranger.id)
+
+    # An existing friend shows as one rather than offering to add them again.
+    view |> form("#add-friend-form", %{"username" => friend.username}) |> render_change()
+    assert has_element?(view, "#person-#{friend.id}", "Friends")
+
+    view |> form("#add-friend-form", %{"username" => "nobody_matches"}) |> render_change()
+    assert has_element?(view, "#people-search-notice")
+    refute has_element?(view, "#people-search-results")
+  end
 end

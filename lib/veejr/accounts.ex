@@ -170,6 +170,13 @@ defmodule Veejr.Accounts do
     |> Repo.update()
   end
 
+  @doc "Shows or hides the user in people search on this instance."
+  def set_discoverable(%User{} = user, discoverable?) when is_boolean(discoverable?) do
+    user
+    |> User.discoverable_changeset(%{discoverable: discoverable?})
+    |> Repo.update()
+  end
+
   @doc """
   Turns the user's online status on or off for their friends.
 

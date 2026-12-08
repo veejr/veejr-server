@@ -54,7 +54,7 @@ defmodule VeejrWeb.InstanceControllerTest do
 
       assert body["api_versions"] == [1]
       assert body["payload_versions"] == [1]
-      assert body["extensions"] == %{"calls" => 1, "receipts" => 1}
+      assert body["extensions"] == %{"calls" => 1, "receipts" => 1, "people_search" => 1}
       assert is_integer(body["max_blob_bytes"])
       assert is_list(body["message_kinds"])
       assert is_list(body["add_ons"])
