@@ -495,6 +495,7 @@ The following endpoints are authenticated and ownership scoped:
 | Method and path | Purpose |
 | --- | --- |
 | `GET /contacts` | Accepted friends, requests, notes, and pending key changes |
+| `GET /people?q=…` | Search people on this instance to add (section 10.1) |
 | `POST /friend-requests` | Request local or federated address |
 | `POST /friend-requests/{id}/accept` | Accept an incoming request |
 | `POST /friend-requests/{id}/decline` | Decline an incoming request |
@@ -536,6 +537,38 @@ Contact and group summaries also include the caller-owned plaintext `note`.
 `PUT /contacts/{id}/note` and `PUT /groups/{id}/note` accept `{"body":"..."}`.
 These private notes are readable by the caller's server and MUST be labelled
 as not end-to-end encrypted in native clients.
+
+### 10.1 People search
+
+`GET /api/v1/people?q=ali` finds local accounts whose username starts with
+`q`, or whose display name has a word starting with `q`, case-insensitively. A
+leading `@` is ignored. Queries shorter than 3 characters return no people.
+
+```json
+{
+  "people": [
+    {
+      "id": "7",
+      "username": "alice",
+      "display_name": "Alice Smith",
+      "avatar_url": null,
+      "host": null,
+      "handle": "@alice",
+      "relationship": "none"
+    }
+  ]
+}
+```
+
+Each entry is the user summary of section 9.1 without `public_key`, plus
+`relationship`: `friends`, `requested` (the caller asked them), `incoming`
+(they asked the caller) or `none`. Results never include the caller, suspended
+accounts, remote users, or accounts that turned off "Find me by name"; such
+accounts can still be requested by exact username. At most 20 people are
+returned, best match first. Each account may search 30 times a minute; beyond
+that the server answers 429 `rate_limited` with `Retry-After`. Servers
+advertise support as `extensions.people_search: 1` in capabilities. Added in
+0.4.45.
 
 ## 11. Recipient resolution
 

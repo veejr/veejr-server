@@ -38,6 +38,9 @@ defmodule Veejr.RateLimiter do
   # Conservative defaults, chosen so a legitimate human never notices them.
   # Each is {max_requests, window_milliseconds}.
   @default_limits [
+    # Per signed-in account. Search reads the member list, so it is budgeted
+    # like the directory: generous for typing, useless for scraping.
+    people_search: {30, :timer.minutes(1)},
     login: {10, :timer.minutes(1)},
     magic_link: {5, :timer.minutes(5)},
     registration: {5, :timer.hours(1)},

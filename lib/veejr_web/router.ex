@@ -138,6 +138,7 @@ defmodule VeejrWeb.Router do
     post "/notifications/:id/accept", NotificationController, :accept
     post "/notifications/:id/decline", NotificationController, :decline
     get "/contacts", RecipientController, :index
+    get "/people", PeopleController, :index
     put "/contacts/:id/note", RecipientController, :note
     get "/groups", GroupController, :index
     put "/groups/:id/note", GroupController, :note

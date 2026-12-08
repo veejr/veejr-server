@@ -178,6 +178,31 @@ defmodule VeejrWeb.UserLive.Settings do
 
       <div class="divider" />
 
+      <section id="discoverable-settings">
+        <h2 class="text-lg font-semibold">Find me by name</h2>
+        <p class="mt-1 text-sm opacity-70">
+          Let people on this server find you by searching your username or display
+          name. With it off you won't appear in search, but anyone who knows your
+          exact username can still send you a friend request.
+        </p>
+        <label class="mt-3 flex cursor-pointer items-center gap-3">
+          <input
+            id="discoverable-toggle"
+            type="checkbox"
+            checked={@current_scope.user.discoverable}
+            phx-click="toggle_discoverable"
+            class="toggle toggle-primary toggle-sm"
+          />
+          <span class="text-sm">
+            {if @current_scope.user.discoverable,
+              do: "People can find you by name",
+              else: "You're hidden from search"}
+          </span>
+        </label>
+      </section>
+
+      <div class="divider" />
+
       <section id="push-setup" phx-hook="PushSetup" data-vapid-key={@vapid_key}>
         <h2 class="text-lg font-semibold">Push notifications</h2>
         <p class="mt-1 text-sm opacity-70">
@@ -470,6 +495,18 @@ defmodule VeejrWeb.UserLive.Settings do
 
       {:error, _changeset} ->
         {:noreply, put_flash(socket, :error, "Could not change your read receipts.")}
+    end
+  end
+
+  def handle_event("toggle_discoverable", _params, socket) do
+    user = socket.assigns.current_scope.user
+
+    case Accounts.set_discoverable(user, !user.discoverable) do
+      {:ok, user} ->
+        {:noreply, assign(socket, :current_scope, Accounts.Scope.for_user(user))}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Could not change whether you can be found.")}
     end
   end
 

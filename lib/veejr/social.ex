@@ -293,6 +293,77 @@ defmodule Veejr.Social do
     |> Repo.all()
   end
 
+  @min_search_length 3
+  @max_search_results 20
+
+  @doc """
+  Finds people on this instance by the start of their username, or the start
+  of any word in their display name, for `searcher` to add as friends.
+
+  Only local, active accounts that have not hidden themselves from search
+  (`discoverable`) are returned, never the searcher. Queries shorter than
+  #{@min_search_length} characters return nothing, results are capped at
+  #{@max_search_results}, and each account has a per-minute budget, so search
+  helps someone find a friend without serving as a member list.
+
+  Returns `{:ok, [%{user: %User{}, relationship: rel}]}`, best match first,
+  where `rel` is `:friends`, `:requested` (you asked them), `:incoming` (they
+  asked you) or `:none`; or `{:error, {:rate_limited, retry_after_seconds}}`.
+  """
+  def search_people(%User{id: searcher_id}, query) when is_binary(query) do
+    term = query |> String.trim() |> String.trim_leading("@") |> String.downcase()
+
+    cond do
+      String.length(term) < @min_search_length ->
+        {:ok, []}
+
+      true ->
+        case Veejr.RateLimiter.check(:people_search, "user:#{searcher_id}") do
+          :ok -> {:ok, run_people_search(searcher_id, term)}
+          {:error, retry_after} -> {:error, {:rate_limited, retry_after}}
+        end
+    end
+  end
+
+  def search_people(_searcher, _query), do: {:ok, []}
+
+  defp run_people_search(searcher_id, term) do
+    escaped = String.replace(term, ["\\", "%", "_"], &("\\" <> &1))
+    prefix = escaped <> "%"
+    word = "% " <> escaped <> "%"
+
+    from(u in User,
+      left_join: f in Friendship,
+      on:
+        (f.requester_id == ^searcher_id and f.addressee_id == u.id) or
+          (f.addressee_id == ^searcher_id and f.requester_id == u.id),
+      where:
+        is_nil(u.host) and u.id != ^searcher_id and is_nil(u.suspended_at) and u.discoverable and
+          (fragment("lower(?) LIKE ? ESCAPE '\\'", u.username, ^prefix) or
+             fragment("lower(?) LIKE ? ESCAPE '\\'", u.display_name, ^prefix) or
+             fragment("lower(?) LIKE ? ESCAPE '\\'", u.display_name, ^word)),
+      order_by: [
+        # Exact username, then username prefix, then display-name matches.
+        desc: fragment("lower(?) = ?", u.username, ^term),
+        desc: fragment("lower(?) LIKE ? ESCAPE '\\'", u.username, ^prefix),
+        asc: coalesce(u.display_name, u.username)
+      ],
+      limit: @max_search_results,
+      select: {u, f}
+    )
+    |> Repo.all()
+    |> Enum.map(fn {user, friendship} ->
+      %{user: user, relationship: relationship(friendship, searcher_id)}
+    end)
+  end
+
+  defp relationship(nil, _searcher_id), do: :none
+  defp relationship(%Friendship{status: "accepted"}, _searcher_id), do: :friends
+
+  defp relationship(%Friendship{status: "pending", requester_id: id}, id), do: :requested
+  defp relationship(%Friendship{status: "pending"}, _searcher_id), do: :incoming
+  defp relationship(%Friendship{}, _searcher_id), do: :none
+
   @doc """
   Ids of `user_id`'s accepted friends who live on this instance.
 

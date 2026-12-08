@@ -26,6 +26,11 @@ defmodule Veejr.Accounts.User do
     # Delivery is always reported. See `Veejr.Messaging.receipts_for/2`.
     field :read_receipts, :boolean, default: true
 
+    # Whether people on this instance can find this account by searching its
+    # username or display name (`Veejr.Social.search_people/2`). Adding it by
+    # its exact username works either way.
+    field :discoverable, :boolean, default: true
+
     # "simple" or "full": which Contacts and Messages this account gets.
     # Read at mount, so the canonical /contacts and /messages URLs land on
     # the chosen pair rather than redirecting after a first paint.
@@ -103,6 +108,11 @@ defmodule Veejr.Accounts.User do
   @doc "A changeset for the user's read-receipts preference."
   def read_receipts_changeset(user, attrs) do
     cast(user, attrs, [:read_receipts])
+  end
+
+  @doc "A changeset for whether the user appears in people search."
+  def discoverable_changeset(user, attrs) do
+    cast(user, attrs, [:discoverable])
   end
 
   @doc "A changeset for which Contacts and Messages the user is shown."

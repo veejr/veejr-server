@@ -562,18 +562,75 @@ defmodule VeejrWeb.ContactsLive do
 
           <section class="rounded-lg border border-base-300 bg-base-100 p-4">
             <h2 class="text-lg font-semibold">Add Friend</h2>
-            <p class="text-sm opacity-70">Use a local username or user@host from another instance.</p>
-            <form phx-submit="add_friend" class="mt-4 flex flex-col gap-2 sm:flex-row">
+            <p class="text-sm opacity-70">
+              Search people here by name or username, or enter user@host for someone on another instance.
+            </p>
+            <form
+              id="add-friend-form"
+              phx-submit="add_friend"
+              phx-change="search_people"
+              class="mt-4 flex flex-col gap-2 sm:flex-row"
+            >
               <input
+                id="add-friend-input"
                 type="text"
                 name="username"
                 value={@add_username}
-                placeholder="username or user@host"
+                placeholder="name, username, or user@host"
                 class="input flex-1"
                 autocomplete="off"
+                phx-debounce="300"
               />
               <button type="submit" class="btn btn-primary">Send request</button>
             </form>
+            <p :if={@search_notice} id="people-search-notice" class="mt-3 text-sm opacity-70">
+              {@search_notice}
+            </p>
+            <ul
+              :if={@search_results != []}
+              id="people-search-results"
+              class="mt-3 divide-y divide-base-300"
+            >
+              <li
+                :for={result <- @search_results}
+                id={"person-#{result.user.id}"}
+                class="flex items-center gap-3 py-2"
+              >
+                <.user_avatar user={result.user} class="size-9 text-xs" />
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-medium">
+                    {result.user.display_name || result.user.username}
+                  </p>
+                  <p class="truncate text-xs opacity-60">@{result.user.username}</p>
+                </div>
+                <%= case result.relationship do %>
+                  <% :friends -> %>
+                    <span class="text-xs opacity-60">Friends</span>
+                  <% :requested -> %>
+                    <span class="text-xs opacity-60">Requested</span>
+                  <% :incoming -> %>
+                    <button
+                      type="button"
+                      id={"accept-person-#{result.user.id}"}
+                      phx-click="add_found_person"
+                      phx-value-username={result.user.username}
+                      class="btn btn-sm btn-primary"
+                    >
+                      Accept
+                    </button>
+                  <% :none -> %>
+                    <button
+                      type="button"
+                      id={"add-person-#{result.user.id}"}
+                      phx-click="add_found_person"
+                      phx-value-username={result.user.username}
+                      class="btn btn-sm"
+                    >
+                      Add
+                    </button>
+                <% end %>
+              </li>
+            </ul>
           </section>
         </div>
 
@@ -597,6 +654,7 @@ defmodule VeejrWeb.ContactsLive do
       {:ok,
        socket
        |> assign(add_username: "", page_title: "Contacts", selected_profile: nil)
+       |> assign(search_results: [], search_notice: nil)
        |> refresh()}
     end
   end
@@ -628,10 +686,26 @@ defmodule VeejrWeb.ContactsLive do
     end
   end
 
+  def handle_event("search_people", %{"username" => input}, socket) do
+    {:noreply, socket |> assign(add_username: input) |> search_people(input)}
+  end
+
+  def handle_event("add_found_person", %{"username" => username}, socket) do
+    {:noreply,
+     socket
+     |> add_local_friend(username)
+     |> search_people(socket.assigns.add_username)
+     |> refresh()}
+  end
+
   def handle_event("add_friend", %{"username" => input}, socket) do
     case Social.Address.parse(input) do
       {:local, username} ->
-        {:noreply, socket |> add_local_friend(username) |> assign(add_username: "") |> refresh()}
+        {:noreply,
+         socket
+         |> add_local_friend(username)
+         |> assign(add_username: "", search_results: [], search_notice: nil)
+         |> refresh()}
 
       {:remote, username, authority} ->
         socket =
@@ -664,7 +738,8 @@ defmodule VeejrWeb.ContactsLive do
               )
           end
 
-        {:noreply, socket |> assign(add_username: "") |> refresh()}
+        {:noreply,
+         socket |> assign(add_username: "", search_results: [], search_notice: nil) |> refresh()}
 
       {:error, :invalid} ->
         {:noreply,
@@ -866,6 +941,29 @@ defmodule VeejrWeb.ContactsLive do
     )
 
     {:noreply, refresh(socket)}
+  end
+
+  # A user@host address names someone elsewhere; there is nothing to search.
+  defp search_people(socket, input) do
+    if String.contains?(input, "@") and not String.starts_with?(input, "@") do
+      assign(socket, search_results: [], search_notice: nil)
+    else
+      case Social.search_people(socket.assigns.current_scope.user, input) do
+        {:ok, []} ->
+          notice =
+            if String.length(String.trim(input)) >= 3,
+              do:
+                "No one here matches that. People can hide from search; try their exact username."
+
+          assign(socket, search_results: [], search_notice: notice)
+
+        {:ok, results} ->
+          assign(socket, search_results: results, search_notice: nil)
+
+        {:error, {:rate_limited, seconds}} ->
+          assign(socket, search_notice: "Searching too fast; try again in #{seconds} seconds.")
+      end
+    end
   end
 
   defp add_local_friend(socket, username) do
