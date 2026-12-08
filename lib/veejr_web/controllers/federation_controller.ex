@@ -45,6 +45,9 @@ defmodule VeejrWeb.FederationController do
   def presence(conn, params),
     do: respond(conn, Federation.handle_presence(params, conn.assigns.federation_peer))
 
+  def read_receipt(conn, params),
+    do: respond(conn, Federation.handle_read_receipt(params, conn.assigns.federation_peer))
+
   # Capability fetch: the recipient's instance retrieves ciphertext after the
   # recipient accepted. Only envelopes addressed to remote users are served.
   def envelope(conn, %{"public_id" => public_id}) do

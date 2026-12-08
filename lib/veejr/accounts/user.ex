@@ -21,6 +21,11 @@ defmodule Veejr.Accounts.User do
     # the data existing rather than asking viewers to hide it.
     field :presence_sharing, :boolean, default: true
 
+    # Whether senders may see when this account read their messages. Mutual:
+    # switching it off also hides when others read this account's messages.
+    # Delivery is always reported. See `Veejr.Messaging.receipts_for/2`.
+    field :read_receipts, :boolean, default: true
+
     # "simple" or "full": which Contacts and Messages this account gets.
     # Read at mount, so the canonical /contacts and /messages URLs land on
     # the chosen pair rather than redirecting after a first paint.
@@ -93,6 +98,11 @@ defmodule Veejr.Accounts.User do
   @doc "A changeset for the user's presence-sharing preference."
   def presence_changeset(user, attrs) do
     cast(user, attrs, [:presence_sharing])
+  end
+
+  @doc "A changeset for the user's read-receipts preference."
+  def read_receipts_changeset(user, attrs) do
+    cast(user, attrs, [:read_receipts])
   end
 
   @doc "A changeset for which Contacts and Messages the user is shown."

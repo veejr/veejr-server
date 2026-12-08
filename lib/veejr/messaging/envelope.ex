@@ -52,6 +52,10 @@ defmodule Veejr.Messaging.Envelope do
     field :reminder_repeat, :string, default: "once"
     field :reminder_day, :integer
     field :reminder_anchor_at, :utc_datetime
+    # False for copies sent before delivery and read receipts existed, whose
+    # `read_at`/`delivered_at` were never recorded faithfully (see the
+    # migration). Senders see no receipt for them rather than a wrong one.
+    field :tracks_receipts, :boolean, default: true
 
     belongs_to :sender, Veejr.Accounts.User
     belongs_to :recipient, Veejr.Accounts.User

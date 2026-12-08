@@ -144,6 +144,7 @@ defmodule VeejrWeb.Router do
     post "/recipients/resolve", RecipientController, :resolve
     post "/message-batches", MessageBatchController, :create
     get "/envelopes", EnvelopeController, :index
+    post "/envelopes/read", EnvelopeController, :read
     get "/message-delivery-policies", MessageDeliveryPolicyController, :index
     put "/contacts/:subject_id/message-delivery-policy", MessageDeliveryPolicyController, :contact
 
@@ -194,6 +195,7 @@ defmodule VeejrWeb.Router do
     post "/call_signal", FederationController, :call_signal
     post "/call_schedule", FederationController, :call_schedule
     post "/presence", FederationController, :presence
+    post "/read_receipt", FederationController, :read_receipt
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development

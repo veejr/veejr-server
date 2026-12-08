@@ -6,10 +6,11 @@ defmodule VeejrWeb.Api.V1.NotificationController do
   alias VeejrWeb.Api.V1.Response
 
   def index(conn, %{"state" => "pending"}) do
-    notifications =
-      conn.assigns.current_scope.user
-      |> Messaging.list_pending_notifications()
-      |> Enum.map(&render_notification/1)
+    user = conn.assigns.current_scope.user
+    pending = Messaging.list_pending_notifications(user)
+    # A request shown on the recipient's device has reached them.
+    Messaging.mark_envelopes_delivered(user, Enum.map(pending, & &1.envelope_id))
+    notifications = Enum.map(pending, &render_notification/1)
 
     conn
     |> put_resp_header("cache-control", "no-store")

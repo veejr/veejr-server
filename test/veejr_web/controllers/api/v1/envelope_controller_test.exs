@@ -99,6 +99,52 @@ defmodule VeejrWeb.Api.V1.EnvelopeControllerTest do
     assert response["error"]["code"] == "invalid_kind"
   end
 
+  test "a recipient's client delivers and reads, and the sender sees both", %{
+    conn: conn,
+    alice: alice,
+    bob: bob
+  } do
+    [copy] = history(conn, alice)["envelopes"]
+    assert [%{"delivered_at" => nil, "read_at" => nil} = receipt] = copy["receipts"]
+    assert receipt["recipient"]["handle"] =~ "history_bob"
+
+    [notification] = Messaging.list_pending_notifications(bob)
+    {:ok, _accepted} = Messaging.accept_notification(bob, notification.id)
+
+    bob_tokens = login(build_conn(), bob)
+    [received] = history_with_tokens(build_conn(), bob_tokens)["envelopes"]
+    # Received copies carry no receipts of their own.
+    assert received["receipts"] == nil
+
+    [copy] = history(build_conn(), alice)["envelopes"]
+    assert [%{"delivered_at" => delivered, "read_at" => nil}] = copy["receipts"]
+    assert delivered
+
+    response =
+      build_conn()
+      |> authorize(bob_tokens["access_token"])
+      |> post("/api/v1/envelopes/read", %{"public_ids" => [received["public_id"], "unknown"]})
+      |> json_response(200)
+
+    assert response == %{"marked" => 1}
+
+    [copy] = history(build_conn(), alice)["envelopes"]
+    assert [%{"read_at" => read_at}] = copy["receipts"]
+    assert read_at
+  end
+
+  test "marking read needs a list of ids", %{conn: conn, bob: bob} do
+    tokens = login(conn, bob)
+
+    response =
+      build_conn()
+      |> authorize(tokens["access_token"])
+      |> post("/api/v1/envelopes/read", %{"public_ids" => "nope"})
+      |> json_response(400)
+
+    assert response["error"]["code"] == "invalid_request"
+  end
+
   defp history(conn, user) do
     tokens = login(conn, user)
 

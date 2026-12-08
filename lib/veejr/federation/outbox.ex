@@ -166,6 +166,7 @@ defmodule Veejr.Federation.Outbox do
     case Client.post_json(delivery.authority, delivery.path, Jason.decode!(delivery.payload)) do
       {:ok, _} ->
         Repo.delete(delivery)
+        after_delivered(delivery)
         :ok
 
       {:error, {:http, status}} when status in [400, 403, 404, 409, 422] ->
@@ -200,6 +201,22 @@ defmodule Veejr.Federation.Outbox do
         end
     end
   end
+
+  # A peer accepting a message announcement is as far as this instance can
+  # see delivery to another instance; record it for the sender's receipt.
+  defp after_delivered(%Delivery{path: "/api/federation/notify", payload: payload}) do
+    case Jason.decode(payload) do
+      {:ok, %{"public_id" => public_id}} when is_binary(public_id) ->
+        Veejr.Messaging.mark_remote_notified(public_id)
+
+      _ ->
+        :ok
+    end
+
+    :ok
+  end
+
+  defp after_delivered(_delivery), do: :ok
 
   defp next_attempt(attempts) do
     backoff = min(@base_backoff_seconds * Integer.pow(2, attempts - 1), @max_backoff_seconds)

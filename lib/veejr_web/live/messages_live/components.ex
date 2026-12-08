@@ -906,8 +906,20 @@ defmodule VeejrWeb.MessagesLive.Components do
   attr :groups, :list, required: true
   attr :current_scope, :map, required: true
   attr :presence, :map, default: %{}
+  attr :receipts, :map, default: %{}
 
   def conversation_thread(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :latest_sent_batch,
+        assigns.selected_conversation &&
+          latest_sent_batch(
+            assigns.selected_conversation.envelopes,
+            assigns.current_scope.user.id
+          )
+      )
+
     ~H"""
     <%!--
     The whole thread is the drop target, not just the composer row: dragging a
@@ -1012,6 +1024,8 @@ defmodule VeejrWeb.MessagesLive.Components do
           user={@current_scope.user}
           mine={envelope.sender_id == @current_scope.user.id}
           profile_click="open_profile"
+          receipts={@receipts[envelope.batch_id]}
+          latest_sent={envelope.batch_id == @latest_sent_batch}
         />
         <div data-role="thread-end" aria-hidden="true" class="h-px shrink-0" />
       </div>

@@ -464,13 +464,29 @@ coordinates.
   "delivered_at": "2026-07-12T14:02:00Z",
   "expires_at": null,
   "max_displays": null,
-  "display_count": 0
+  "display_count": 0,
+  "receipts": null
 }
 ```
 
 `peer_key` is the exact public key the client MUST use with its current secret
 key to open this copy. It follows the existing sender-key snapshot and resealed
 envelope rules.
+
+`receipts` is null except on the caller's own copy of a batch it sent after
+receipts were introduced (0.4.44). There it lists every other recipient:
+
+```json
+[
+  {
+    "recipient": {"id": "9", "handle": "@carol"},
+    "delivered_at": "2026-07-12T14:02:00Z",
+    "read_at": null
+  }
+]
+```
+
+See section 13.6 for what the stamps mean.
 
 ## 10. Contacts, friendships, and groups
 
@@ -767,6 +783,29 @@ blob whose final reference disappeared. Recipient hide never removes blobs.
 Clients MUST decrypt and re-encrypt edits locally for every copy. The initial
 web client does not edit messages containing attachments; v1 clients SHOULD
 preserve that restriction until attachment lifecycle semantics are specified.
+
+### 13.6 Delivery and read receipts
+
+Each recipient copy carries two stamps, reported to the sender through the
+`receipts` field of section 9.3:
+
+- `delivered_at` is set the first time one of the recipient's clients is handed
+  the copy: a history page or pending-notification list returned to it, a
+  fetch, or a connected web session. For a recipient on another instance it is
+  set when that instance accepts the announcement.
+- `read_at` is set when the recipient opens the conversation or a client calls
+  the endpoint below. Reading implies delivery.
+
+A client that has displayed received messages SHOULD report them:
+
+`POST /api/v1/envelopes/read` with `{"public_ids": ["opaque", ...]}` (at most
+500). Ids that are not accepted incoming copies of the caller, or are already
+read, are ignored. The response is `{"marked": 2}`.
+
+Read receipts are mutual. A user with read receipts off is never reported as
+having read anything, and sees `read_at: null` for everyone else. Delivery is
+always reported. Servers advertise support as `extensions.receipts: 1` in
+capabilities.
 
 ## 14. Encrypted payload format
 

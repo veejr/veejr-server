@@ -15,7 +15,8 @@ defmodule VeejrWeb.SimpleMessagesLive do
   """
   use VeejrWeb, :live_view
 
-  import VeejrWeb.MessagingComponents, only: [composer: 1]
+  import VeejrWeb.MessagingComponents,
+    only: [composer: 1, receipt_status: 1, latest_sent_batch: 2]
 
   alias Veejr.Accounts.User
   alias Veejr.Messaging.Envelope
@@ -148,6 +149,10 @@ defmodule VeejrWeb.SimpleMessagesLive do
             :for={envelope <- @thread.envelopes}
             envelope={envelope}
             user={@current_scope.user}
+            receipts={@receipts[envelope.batch_id]}
+            latest_sent={
+              envelope.batch_id == latest_sent_batch(@thread.envelopes, @current_scope.user.id)
+            }
           />
           <div data-role="thread-end" aria-hidden="true" class="h-px shrink-0" />
         </div>
@@ -262,6 +267,8 @@ defmodule VeejrWeb.SimpleMessagesLive do
 
   attr :envelope, Envelope, required: true, doc: "sender preloaded"
   attr :user, User, required: true
+  attr :receipts, :any, default: nil
+  attr :latest_sent, :boolean, default: false
 
   defp message(assigns) do
     assigns = assign(assigns, :mine, assigns.envelope.sender_id == assigns.user.id)
@@ -284,6 +291,13 @@ defmodule VeejrWeb.SimpleMessagesLive do
           >
             {Calendar.strftime(Veejr.Messaging.Envelope.shown_at(@envelope), "%b %d, %H:%M")} UTC
           </time>
+          <.receipt_status
+            :if={@mine && @receipts}
+            id={"receipt-#{@envelope.public_id}"}
+            receipts={@receipts}
+            expanded={@latest_sent}
+            class="shrink-0 text-xs opacity-60"
+          />
         </p>
         <%!-- Filled in by the browser; the server never holds the plaintext. --%>
         <div
@@ -434,6 +448,16 @@ defmodule VeejrWeb.SimpleMessagesLive do
     {:noreply, assign(socket, :presence, Map.put(socket.assigns.presence, user_id, state))}
   end
 
+  # Someone received or read messages this user sent: re-read the receipts.
+  def handle_info({:veejr_receipts, _batch_ids}, socket) do
+    {:noreply,
+     assign(
+       socket,
+       :receipts,
+       thread_receipts(socket.assigns.current_scope.user, socket.assigns.thread)
+     )}
+  end
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
   defp selection(%{"friend" => id}), do: {:friend, id}
@@ -461,7 +485,8 @@ defmodule VeejrWeb.SimpleMessagesLive do
       thread: thread,
       pending: pending,
       pending_count: length(pending),
-      presence: Presence.states(friends)
+      presence: Presence.states(friends),
+      receipts: thread_receipts(user, thread)
     )
   end
 
@@ -536,6 +561,11 @@ defmodule VeejrWeb.SimpleMessagesLive do
     |> Map.put(:envelopes, envelopes)
     |> Map.put(:has_more, length(envelopes) == limit)
   end
+
+  defp thread_receipts(user, %{envelopes: envelopes}),
+    do: Messaging.receipts_for_envelopes(user, envelopes)
+
+  defp thread_receipts(_user, _thread), do: %{}
 
   defp scroll_to_bottom(socket) do
     case socket.assigns.thread do

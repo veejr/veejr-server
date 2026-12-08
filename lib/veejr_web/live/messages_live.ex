@@ -69,6 +69,7 @@ defmodule VeejrWeb.MessagesLive do
               groups={@groups}
               current_scope={@current_scope}
               presence={@presence}
+              receipts={@receipts}
             />
 
             <.empty_state
@@ -579,6 +580,12 @@ defmodule VeejrWeb.MessagesLive do
     {:noreply, assign(socket, :presence, Map.put(socket.assigns.presence, user_id, state))}
   end
 
+  # Someone received or read messages this user sent. Only the receipts
+  # change, so re-read those rather than the whole page.
+  def handle_info({:veejr_receipts, _batch_ids}, socket) do
+    {:noreply, assign_receipts(socket)}
+  end
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
   defp send_batch_message("self_note", _deliver_at), do: "Note saved."
@@ -643,6 +650,7 @@ defmodule VeejrWeb.MessagesLive do
         selected_recipient: selected_recipient,
         presence: Presence.states(friends)
       )
+      |> assign_receipts()
 
     if socket.assigns.self_notes do
       limit = socket.assigns.self_note_limit || 50
@@ -656,6 +664,19 @@ defmodule VeejrWeb.MessagesLive do
     else
       assign(socket, self_note_envelopes: [], has_more_self_notes: false)
     end
+  end
+
+  defp assign_receipts(socket) do
+    receipts =
+      case socket.assigns[:selected_conversation] do
+        %{envelopes: envelopes} ->
+          Messaging.receipts_for_envelopes(socket.assigns.current_scope.user, envelopes)
+
+        _ ->
+          %{}
+      end
+
+    assign(socket, :receipts, receipts)
   end
 
   defp clear_selected_recipient(socket) do

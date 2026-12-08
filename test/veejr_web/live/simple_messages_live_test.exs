@@ -263,4 +263,46 @@ defmodule VeejrWeb.SimpleMessagesLiveTest do
     refute has_element?(read_list, "#simple-conversation-avatar-#{key}.avatar-unread")
     refute has_element?(read_list, "#simple-conversation-#{key}.conversation-unread")
   end
+
+  test "your latest message shows its receipt, and it updates live", %{
+    conn: conn,
+    user: user,
+    friend: friend
+  } do
+    :ok = send_to_friend(user, friend)
+    envelope = Repo.get_by!(Envelope, recipient_id: user.id, sender_id: user.id)
+
+    {:ok, view, _html} = live(conn, "/messages/simple?friend=#{friend.id}")
+    receipt = "#receipt-#{envelope.public_id}"
+    assert has_element?(view, "#{receipt}[data-receipt-stage='sent']", "Sent")
+
+    # The friend opens veejr: delivered, pushed to the open thread.
+    Messaging.mark_all_delivered(friend)
+    assert has_element?(view, "#{receipt}[data-receipt-stage='delivered']", "Delivered")
+
+    for notification <- Messaging.list_pending_notifications(friend) do
+      {:ok, _} = Messaging.accept_notification(friend, notification.id)
+    end
+
+    friend_copy = Repo.get_by!(Envelope, recipient_id: friend.id)
+    {:ok, 1} = Messaging.mark_conversations_read(friend, [friend_copy.thread_key])
+    assert has_element?(view, "#{receipt}[data-receipt-stage='read']", "Read")
+  end
+
+  test "an open app page marks what has arrived as delivered", %{user: user, friend: friend} do
+    :ok = send_to_friend(user, friend)
+
+    {:ok, friend} =
+      Accounts.setup_user_keys(friend, %{
+        "public_key" => Base.encode64(String.pad_trailing("friend-key", 32, "x")),
+        "enc_secret_key" => Base.encode64(String.pad_trailing("wrapped", 48, "x")),
+        "key_salt" => Base.encode64(String.pad_trailing("salt", 16, "x")),
+        "key_nonce" => Base.encode64(String.pad_trailing("nonce", 24, "x"))
+      })
+
+    {:ok, _view, _html} = build_conn() |> log_in_user(friend) |> live("/contacts/simple")
+
+    copy = Repo.get_by!(Envelope, recipient_id: friend.id)
+    assert copy.delivered_at
+  end
 end
