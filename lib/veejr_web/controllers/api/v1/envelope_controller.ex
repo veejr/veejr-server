@@ -86,16 +86,39 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
     }
   end
 
-  # Marks incoming envelopes read, by public id: `{"public_ids": [...]}`.
-  # Ids the caller cannot mark are ignored; the response counts those marked.
-  def read(conn, %{"public_ids" => public_ids}) when is_list(public_ids) do
-    {:ok, count} = Messaging.mark_envelopes_read(conn.assigns.current_scope.user, public_ids)
-    json(conn, %{marked: count})
+  # Envelope public ids: the alphabet and length veejrcentral also accepts.
+  @public_id_format ~r/\A[A-Za-z0-9_-]{16,100}\z/
+  @max_read_ids 500
+
+  # Marks incoming envelopes read: `{"ids": [...]}`, or `{"public_ids": [...]}`
+  # as 0.4.44 first named it. Both servers accept both. Ids the caller cannot
+  # mark are ignored; the response counts those marked.
+  def read(conn, params) do
+    {field, ids} =
+      if Map.has_key?(params, "ids"),
+        do: {"ids", params["ids"]},
+        else: {"public_ids", params["public_ids"]}
+
+    if valid_read_ids?(ids) do
+      {:ok, count} = Messaging.mark_envelopes_read(conn.assigns.current_scope.user, ids)
+      json(conn, %{marked: count})
+    else
+      Response.error(
+        conn,
+        :unprocessable_entity,
+        "validation_failed",
+        "The request is invalid.",
+        %{
+          fields: %{field => ["must be 1-#{@max_read_ids} envelope ids"]}
+        }
+      )
+    end
   end
 
-  def read(conn, _params) do
-    Response.error(conn, :bad_request, "invalid_request", "public_ids must be a list.")
-  end
+  defp valid_read_ids?(ids) when is_list(ids) and ids != [] and length(ids) <= @max_read_ids,
+    do: Enum.all?(ids, &(is_binary(&1) and Regex.match?(@public_id_format, &1)))
+
+  defp valid_read_ids?(_ids), do: false
 
   # Only your own sent messages carry receipts; null otherwise, and for
   # messages sent before receipts existed.

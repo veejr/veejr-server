@@ -123,26 +123,42 @@ defmodule VeejrWeb.Api.V1.EnvelopeControllerTest do
     response =
       build_conn()
       |> authorize(bob_tokens["access_token"])
-      |> post("/api/v1/envelopes/read", %{"public_ids" => [received["public_id"], "unknown"]})
+      |> post("/api/v1/envelopes/read", %{
+        "ids" => [received["public_id"], "unknownEnvelope0000"]
+      })
       |> json_response(200)
 
     assert response == %{"marked" => 1}
+
+    # 0.4.44's key still works; an already-read id counts nothing.
+    assert build_conn()
+           |> authorize(bob_tokens["access_token"])
+           |> post("/api/v1/envelopes/read", %{"public_ids" => [received["public_id"]]})
+           |> json_response(200) == %{"marked" => 0}
 
     [copy] = history(build_conn(), alice)["envelopes"]
     assert [%{"read_at" => read_at}] = copy["receipts"]
     assert read_at
   end
 
-  test "marking read needs a list of ids", %{conn: conn, bob: bob} do
+  test "marking read needs 1-500 well-formed ids", %{conn: conn, bob: bob} do
     tokens = login(conn, bob)
 
-    response =
+    reject = fn body ->
       build_conn()
       |> authorize(tokens["access_token"])
-      |> post("/api/v1/envelopes/read", %{"public_ids" => "nope"})
-      |> json_response(400)
+      |> post("/api/v1/envelopes/read", body)
+      |> json_response(422)
+    end
 
-    assert response["error"]["code"] == "invalid_request"
+    response = reject.(%{"ids" => "nope"})
+    assert response["error"]["code"] == "validation_failed"
+    assert response["error"]["details"]["fields"]["ids"]
+
+    assert reject.(%{"public_ids" => []})["error"]["details"]["fields"]["public_ids"]
+    assert reject.(%{"ids" => ["short"]})
+    assert reject.(%{"ids" => List.duplicate("validEnvelopeId0000", 501)})
+    assert reject.(%{})["error"]["details"]["fields"]["public_ids"]
   end
 
   defp history(conn, user) do

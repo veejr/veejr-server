@@ -831,9 +831,12 @@ Each recipient copy carries two stamps, reported to the sender through the
 
 A client that has displayed received messages SHOULD report them:
 
-`POST /api/v1/envelopes/read` with `{"public_ids": ["opaque", ...]}` (at most
-500). Ids that are not accepted incoming copies of the caller, or are already
-read, are ignored. The response is `{"marked": 2}`.
+`POST /api/v1/envelopes/read` with `{"ids": ["opaque", ...]}`: 1 to 500 public
+ids. `public_ids` is accepted in place of `ids` (its name in 0.4.44), and
+veejrcentral accepts both too. Ids that are not accepted incoming copies of the
+caller, or are already read, are ignored. The response is `{"marked": 2}`. A
+missing, empty, oversized or malformed list returns 422 `validation_failed`
+naming the field.
 
 Read receipts are mutual. A user with read receipts off is never reported as
 having read anything, and sees `read_at: null` for everyone else. Delivery is
