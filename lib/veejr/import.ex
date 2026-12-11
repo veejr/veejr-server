@@ -217,7 +217,8 @@ defmodule Veejr.Import do
       Enum.all?(~w(public_key enc_secret_key key_salt key_nonce), &is_binary(keys[&1])) and
       Enum.all?(envelopes, &valid_envelope?/1) and
       Enum.all?(envelopes, fn entry ->
-        entry["kind"] != "self_diary" or entry["sender"]["username"] == profile["username"]
+        not Envelope.private_kind?(entry["kind"]) or
+          entry["sender"]["username"] == profile["username"]
       end) and
       Enum.all?(friends, &valid_friend?/1) and
       Enum.all?(blob_references, &valid_blob_reference?/1)

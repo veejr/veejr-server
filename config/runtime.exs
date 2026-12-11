@@ -22,27 +22,6 @@ end
 
 config :veejr, VeejrWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
-google_oauth =
-  case System.get_env("VEEJR_GOOGLE_OAUTH_FILE") do
-    nil ->
-      [
-        client_id: System.get_env("VEEJR_GOOGLE_CLIENT_ID"),
-        client_secret: System.get_env("VEEJR_GOOGLE_CLIENT_SECRET")
-      ]
-
-    path ->
-      with {:ok, json} <- File.read(path),
-           {:ok, %{"web" => %{"client_id" => id, "client_secret" => secret}}} <-
-             Jason.decode(json),
-           true <- is_binary(id) and id != "" and is_binary(secret) and secret != "" do
-        [client_id: id, client_secret: secret]
-      else
-        _ -> raise "VEEJR_GOOGLE_OAUTH_FILE must point to a readable Google Web OAuth client JSON"
-      end
-  end
-
-config :veejr, :google_oauth, google_oauth
-
 if config_env() == :prod do
   config :veejr,
     instance_mode:

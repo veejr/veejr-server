@@ -93,21 +93,6 @@
       </div>
     </section>
 
-    <section
-      :if={@gmail_enabled?}
-      id="landing-gmail"
-      class="mt-14 rounded-2xl border border-base-300 p-6 sm:mt-16"
-    >
-      <h2 class="text-xl font-semibold">Preview your Gmail inbox</h2>
-      <p class="mt-2 max-w-2xl leading-7 opacity-75">
-        Connect your Google account to see recent senders, subjects, received times, and unread
-        status in Veejr. You choose when to connect and can disconnect at any time.
-      </p>
-      <.link href={~p"/privacy/gmail"} class="mt-3 inline-block text-primary underline">
-        Gmail privacy policy
-      </.link>
-    </section>
-
     <%!-- Own your instance --%>
     <section class="landing-ownit mt-14 sm:mt-16">
       <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">

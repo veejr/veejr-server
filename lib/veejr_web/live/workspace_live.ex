@@ -65,7 +65,7 @@ defmodule VeejrWeb.WorkspaceLive do
         Messaging.list_history(scope.user,
           limit: 100,
           before_id: before_id,
-          exclude_kind: "self_diary"
+          exclude_kind: Messaging.Envelope.private_kinds()
         )
 
       page =

@@ -62,26 +62,6 @@ defmodule Veejr.AddOns do
       icon: "hero-cube"
     },
     %{
-      id: :gmail,
-      name: "Gmail",
-      summary: "Preview the sender, subject, and received time of recent inbox messages.",
-      trust: :external,
-      trust_note: "Google and this instance process inbox metadata when you connect.",
-      setting: :gmail_enabled,
-      path: "/add-ons/gmail",
-      icon: "hero-envelope"
-    },
-    %{
-      id: :google_calendar,
-      name: "Google Calendar",
-      summary: "See upcoming events from your primary Google calendar.",
-      trust: :external,
-      trust_note: "Google and this instance process event details when you connect.",
-      setting: :google_calendar_enabled,
-      path: "/add-ons/google-calendar",
-      icon: "hero-calendar-days"
-    },
-    %{
       id: :diary,
       name: "Diary",
       summary: "Keep private, dated journal entries.",
@@ -90,6 +70,18 @@ defmodule Veejr.AddOns do
       setting: :diary_enabled,
       path: "/add-ons/diary",
       icon: "hero-book-open"
+    },
+    %{
+      id: :links,
+      name: "Links",
+      summary: "Pin the sites you visit most as a grid of icons.",
+      trust: :sealed,
+      trust_note:
+        "Your browser encrypts each link before saving. Icons load straight from " <>
+          "each linked site, so those sites see a request when you open the page.",
+      setting: :links_enabled,
+      path: "/add-ons/links",
+      icon: "hero-link"
     }
   ]
 

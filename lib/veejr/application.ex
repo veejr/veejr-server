@@ -19,7 +19,6 @@ defmodule Veejr.Application do
       # The craps add-on's single table. Runs whether or not the add-on is
       # switched on; an idle table costs nothing and the gate is on the page.
       {Veejr.AddOns.Craps.Table, []},
-      Veejr.AddOns.GoogleSession,
       # Retries federation deliveries to unreachable instances.
       {Veejr.Federation.Outbox, []},
       # Persists and retries browser and Android push delivery.

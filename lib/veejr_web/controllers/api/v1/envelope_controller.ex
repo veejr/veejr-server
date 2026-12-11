@@ -17,7 +17,7 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
           kind: kind,
           before_id: before_id,
           limit: @page_size + 1,
-          exclude_kind: "self_diary"
+          exclude_kind: Messaging.Envelope.private_kinds()
         )
 
       {page, next_cursor} = page(envelopes)

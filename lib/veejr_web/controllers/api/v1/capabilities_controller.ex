@@ -6,7 +6,7 @@ defmodule VeejrWeb.Api.V1.CapabilitiesController do
       api_versions: [1],
       payload_versions: [1],
       max_blob_bytes: Veejr.Messaging.max_blob_size(),
-      message_kinds: Veejr.Messaging.Envelope.kinds() -- ["self_diary"],
+      message_kinds: Veejr.Messaging.Envelope.kinds() -- Veejr.Messaging.Envelope.private_kinds(),
       instance_mode: Veejr.instance_mode(),
       android_push: Veejr.Push.AndroidPush.enabled?(),
       extensions: %{calls: 1, receipts: 1, people_search: 1},
