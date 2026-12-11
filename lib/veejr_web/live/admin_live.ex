@@ -101,9 +101,6 @@ defmodule VeejrWeb.AdminLive do
               <span :if={add_on.trust == :refereed} class="badge badge-warning badge-sm shrink-0">
                 Server-refereed
               </span>
-              <span :if={add_on.trust == :external} class="badge badge-warning badge-sm shrink-0">
-                Google account
-              </span>
             </div>
 
             <p class="text-sm opacity-70">{add_on.trust_note}</p>

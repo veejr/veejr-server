@@ -17,9 +17,8 @@ defmodule Veejr.InstanceSettings do
     field :mail_from_address, :string
     field :craps_enabled, :boolean, default: false
     field :craps_dice_mode, :string, default: "fair"
-    field :gmail_enabled, :boolean, default: false
-    field :google_calendar_enabled, :boolean, default: false
     field :diary_enabled, :boolean, default: false
+    field :links_enabled, :boolean, default: false
 
     # Interface switches, id => boolean, described by the catalogue in
     # `Veejr.Features`. Deliberately absent from `change/2`: it is written only
@@ -53,9 +52,8 @@ defmodule Veejr.InstanceSettings do
       :mail_from_address,
       :craps_enabled,
       :craps_dice_mode,
-      :gmail_enabled,
-      :google_calendar_enabled,
-      :diary_enabled
+      :diary_enabled,
+      :links_enabled
     ])
     |> validate_inclusion(:registration_policy, ["mode_default", "open", "invite_only", "closed"])
     |> validate_inclusion(:craps_dice_mode, Veejr.AddOns.dice_modes())

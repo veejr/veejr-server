@@ -125,31 +125,20 @@ instance is already serving the new code.
 
 ## Personal add-ons
 
-Open **Admin → Add-ons** to enable **Gmail**, **Google Calendar**, or
-**Diary** for signed-in members. The diary uses the standard Veejr privacy
-key. Its encrypted entries travel with account exports and participate
-in key rotation.
+Open **Admin → Add-ons** to enable **Diary** or **Links** for signed-in
+members. Both use the standard Veejr privacy key: the browser encrypts each
+diary entry and each link before saving, and the encrypted items travel with
+account exports and participate in key rotation.
 
-To connect a Google account, enable the Gmail API and Google Calendar API
-in the instance's Google Cloud project. Configure its OAuth consent screen
-and create a **Web application** OAuth client. Register the exact redirect
-URI `https://<instance-host>/add-ons/google/callback`. Mount the downloaded
-Web client JSON as a service secret and point `VEEJR_GOOGLE_OAUTH_FILE` at
-the mounted file. For a service with no secret-file support, set
-`VEEJR_GOOGLE_CLIENT_ID` and `VEEJR_GOOGLE_CLIENT_SECRET` in its protected
-configuration. Restart the service to load the credentials. In Google
-testing mode, add each person who will connect as a test user. For production
-availability, check the Google verification requirements for the requested
-scopes. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
+Links shows each pinned site as an icon. The browser loads that icon straight
+from the linked site (`/apple-touch-icon.png`, then `/favicon.ico`, https
+only), falling back to a coloured monogram, so no icon service learns which
+sites a member keeps. A member can also choose an emoji instead.
 
-Gmail requests permission to read mailbox metadata for its inbox preview.
-Google Calendar requests permission to read events and displays the primary
-calendar. Each member connects separately for each add-on. Veejr holds the
-access token in server memory for the connecting browser session, for up to
-one hour. A restart or disconnect clears local access. Users can also remove
-the app's Google authorization from their Google Account.
-[Gmail API scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
-[Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
+The Gmail and Google Calendar add-ons were removed in 0.4.47. The
+`VEEJR_GOOGLE_OAUTH_FILE`, `VEEJR_GOOGLE_CLIENT_ID`, and
+`VEEJR_GOOGLE_CLIENT_SECRET` settings are no longer read and can be deleted,
+along with the OAuth client in Google Cloud.
 
 ## Upgrading federation peers to 0.4.39
 

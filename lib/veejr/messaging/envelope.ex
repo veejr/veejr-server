@@ -2,13 +2,18 @@ defmodule Veejr.Messaging.Envelope do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @kinds ~w(message location note self_note self_doc self_diary)
+  @kinds ~w(message location note self_note self_doc self_diary self_link)
 
   # Owner-only kinds: exactly one copy, addressed to the sender, never
   # notified or federated. `self_doc` carries its document type (spreadsheet,
   # page) *inside* the encrypted payload, so adding a document format does not
   # add a kind — and the server cannot tell one document type from another.
-  @self_kinds ~w(self_note self_doc self_diary)
+  @self_kinds ~w(self_note self_doc self_diary self_link)
+
+  # Owner-only kinds that belong to an add-on page rather than to messaging:
+  # never listed in conversations, history, or the workspace, never sent
+  # through `send_batch`, and not advertised to clients as message kinds.
+  @private_kinds ~w(self_diary self_link)
 
   schema "envelopes" do
     field :public_id, :string
@@ -80,6 +85,12 @@ defmodule Veejr.Messaging.Envelope do
 
   @doc "True for the owner-only kinds."
   def self_kind?(kind), do: kind in @self_kinds
+
+  @doc "Owner-only kinds kept out of every messaging surface (see `@private_kinds`)."
+  def private_kinds, do: @private_kinds
+
+  @doc "True for kinds that only their add-on page may list or write."
+  def private_kind?(kind), do: kind in @private_kinds
 
   def changeset(envelope, attrs) do
     envelope

@@ -143,9 +143,13 @@ defmodule Veejr.Messaging do
   """
   def send_batch(sender, kind, envelopes, opts \\ [])
 
-  def send_batch(%User{}, "self_diary", _envelopes, _opts), do: {:error, :invalid_kind}
-
   def send_batch(%User{} = sender, kind, envelopes, opts) when is_list(envelopes) do
+    if Envelope.private_kind?(kind),
+      do: {:error, :invalid_kind},
+      else: do_send_batch(sender, kind, envelopes, opts)
+  end
+
+  defp do_send_batch(%User{} = sender, kind, envelopes, opts) do
     batch_id = normalize_client_batch_id(opt(opts, :client_batch_id)) || random_id()
     expires_at = effective_expires_at(opt(opts, :expires_at))
     max_displays = normalize_max_displays(opt(opts, :max_displays))
@@ -1423,12 +1427,13 @@ defmodule Veejr.Messaging do
   """
   def list_conversation_summaries(%User{id: id}) do
     now = DateTime.utc_now(:second)
+    private_kinds = Envelope.private_kinds()
 
     summaries =
       from(e in Envelope,
         left_join: n in assoc(e, :notification),
         where:
-          e.recipient_id == ^id and not is_nil(e.thread_key) and e.kind != "self_diary" and
+          e.recipient_id == ^id and not is_nil(e.thread_key) and e.kind not in ^private_kinds and
             (e.sender_id == ^id or n.state == "accepted") and
             (is_nil(e.expires_at) or e.expires_at > ^now) and
             (is_nil(e.max_displays) or e.display_count < e.max_displays),
@@ -1554,12 +1559,13 @@ defmodule Veejr.Messaging do
   def list_thread_envelopes(%User{id: id}, thread_key, opts \\ [])
       when is_binary(thread_key) do
     now = DateTime.utc_now(:second)
+    private_kinds = Envelope.private_kinds()
 
     query =
       from(e in Envelope,
         left_join: n in assoc(e, :notification),
         where:
-          e.recipient_id == ^id and e.thread_key == ^thread_key and e.kind != "self_diary" and
+          e.recipient_id == ^id and e.thread_key == ^thread_key and e.kind not in ^private_kinds and
             (e.sender_id == ^id or n.state == "accepted") and
             (is_nil(e.expires_at) or e.expires_at > ^now) and
             (is_nil(e.max_displays) or e.display_count < e.max_displays),
@@ -1668,6 +1674,7 @@ defmodule Veejr.Messaging do
     query =
       case opts[:exclude_kind] do
         nil -> query
+        kinds when is_list(kinds) -> where(query, [e], e.kind not in ^kinds)
         kind -> where(query, [e], e.kind != ^kind)
       end
 

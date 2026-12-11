@@ -22,6 +22,7 @@ import {KeySetup, KeyUnlock, KeyRewrap, KeyRotate, KeyReset, KeyLock} from "./ho
 import {Composer} from "./hooks/composer.js"
 import {PrivateWorkspace} from "./hooks/workspace.js"
 import {Diary} from "./hooks/diary.js"
+import {Links} from "./hooks/links.js"
 import {OfflineOutbox} from "./offline_outbox.js"
 import {UnlockMethods} from "./hooks/unlock_methods.js"
 import {Decrypt, ConversationPreview, MessageBubble} from "./hooks/messages.js"
@@ -89,6 +90,7 @@ export default {
   OfflineOutbox,
   PrivateWorkspace,
   Diary,
+  Links,
   KeyRemember,
   KeySession,
   KeySetup,
