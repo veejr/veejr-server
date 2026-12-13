@@ -10,7 +10,49 @@ defmodule VeejrWeb.CallLive do
 
   alias Veejr.{Calls, Messaging, Social}
 
+  alias Veejr.Calls.Machine
+
   @impl true
+  def render(%{voicemail: true} = assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope} pending_count={@pending_count}>
+      <section id="voicemail-panel" class="vm-panel" aria-labelledby="voicemail-heading">
+        <p class="vm-label"><.icon name="hero-microphone" class="size-5" /> Answering machine</p>
+
+        <h2 id="voicemail-heading">{if @call.decision == "busy", do: "Busy", else: "No answer"}</h2>
+
+        <p>{Social.Address.handle(@call.callee)}</p>
+
+        <div
+          id="voicemail-recorder"
+          phx-hook="Voicemail"
+          phx-update="ignore"
+          data-user-id={@current_scope.user.id}
+          data-call-id={@call.public_id}
+          data-limit={Messaging.max_blob_size()}
+          data-greeting={~p"/audio/answering-machine.mp3"}
+          data-enc={@current_scope.user.enc_secret_key}
+          data-salt={@current_scope.user.key_salt}
+          data-nonce={@current_scope.user.key_nonce}
+        >
+          <div class="hidden" data-unlock>
+            <.input
+              id="voicemail-passphrase"
+              type="password"
+              name="unlock"
+              value=""
+              label="Encryption passphrase"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <div data-stage></div>
+        </div>
+      </section>
+    </Layouts.app>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.app
@@ -47,10 +89,12 @@ defmodule VeejrWeb.CallLive do
             <h1 data-role="call-title" class="text-xl font-semibold tracking-tight">
               📞 {@peer.display_name || Veejr.Social.Address.handle(@peer)}
             </h1>
+
             <div class="mt-0.5 flex flex-wrap items-center gap-2">
               <p data-role="call-status" class="text-sm opacity-70">
                 {if @role == "caller", do: "Ringing…", else: "Connecting…"}
               </p>
+
               <span
                 id="call-duration"
                 data-role="call-duration"
@@ -58,6 +102,7 @@ defmodule VeejrWeb.CallLive do
               >
                 00:00
               </span>
+
               <span
                 id="call-quality"
                 data-role="call-quality"
@@ -65,6 +110,7 @@ defmodule VeejrWeb.CallLive do
               >
                 Measuring…
               </span>
+
               <span
                 id="call-share-status"
                 data-role="remote-share-status"
@@ -72,6 +118,7 @@ defmodule VeejrWeb.CallLive do
               >
                 <.icon name="hero-computer-desktop" class="size-3.5" /> Screen shared
               </span>
+
               <span
                 id="call-peer-muted"
                 data-role="peer-muted"
@@ -79,6 +126,7 @@ defmodule VeejrWeb.CallLive do
               >
                 <.icon name="hero-microphone" class="size-3.5" /> Peer muted
               </span>
+
               <span
                 id="call-peer-camera-off"
                 data-role="peer-camera-off"
@@ -88,6 +136,7 @@ defmodule VeejrWeb.CallLive do
               </span>
             </div>
           </div>
+
           <button
             id="hang-up"
             phx-click="hangup"
@@ -117,15 +166,14 @@ defmodule VeejrWeb.CallLive do
             <video
               id="call-remote-video"
               data-role="remote-video"
-              autoplay
               playsinline
               title="Double-click for fullscreen"
               class="size-full object-contain"
             ></video>
           </div>
+
           <video
             data-role="local-video"
-            autoplay
             playsinline
             muted
             class="absolute bottom-4 right-4 h-32 w-44 rounded-lg border border-base-300 bg-base-300 object-cover shadow-lg"
@@ -145,10 +193,13 @@ defmodule VeejrWeb.CallLive do
               <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <.icon name="hero-lock-closed" class="size-6" />
               </div>
+
               <h2 class="mt-4 text-center text-2xl font-semibold tracking-tight">Unlock this call</h2>
+
               <p class="mt-2 text-center text-sm leading-relaxed opacity-65">
                 Enter your privacy key to connect securely. It stays on this device.
               </p>
+
               <%!-- A password field outside a form is invisible to password
               managers, but a submitting one here would be worse: the privacy key
               must never leave the device, and a default GET would put it in the
@@ -167,12 +218,14 @@ defmodule VeejrWeb.CallLive do
                     autocomplete="current-password"
                   />
                 </div>
+
                 <p
                   data-role="call-unlock-error"
                   role="alert"
                   class="mt-2 hidden text-sm text-error"
                 >
                 </p>
+
                 <div class="mt-5 grid gap-2 sm:grid-cols-2">
                   <button
                     id="call-unlock-submit"
@@ -182,6 +235,7 @@ defmodule VeejrWeb.CallLive do
                   >
                     Unlock and continue
                   </button>
+
                   <button
                     id="call-unlock-cancel"
                     type="button"
@@ -206,10 +260,13 @@ defmodule VeejrWeb.CallLive do
               <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-warning/10 text-warning">
                 <.icon name="hero-signal-slash" class="size-6" />
               </div>
+
               <h2 class="mt-4 text-2xl font-semibold tracking-tight">Connection lost</h2>
+
               <p class="mt-2 text-sm leading-relaxed opacity-65">
                 {@peer.display_name || Veejr.Social.Address.handle(@peer)} did not reconnect automatically. You can send a fresh secure invitation.
               </p>
+
               <div class="mt-5 grid gap-2 sm:grid-cols-2">
                 <button
                   id="call-reinvite-submit"
@@ -230,6 +287,7 @@ defmodule VeejrWeb.CallLive do
             aria-label="Shared YouTube video"
           >
             <div data-role="call-youtube-player" class="absolute inset-0"></div>
+
             <div class="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
               <span
                 data-role="youtube-controller-label"
@@ -237,6 +295,7 @@ defmodule VeejrWeb.CallLive do
               >
                 YouTube shared
               </span>
+
               <div class="pointer-events-auto flex gap-2">
                 <button
                   type="button"
@@ -245,6 +304,7 @@ defmodule VeejrWeb.CallLive do
                 >
                   Not playing?
                 </button>
+
                 <button
                   type="button"
                   data-role="youtube-fullscreen"
@@ -252,6 +312,7 @@ defmodule VeejrWeb.CallLive do
                 >
                   <.icon name="hero-arrows-pointing-out" class="size-4" /> Full screen
                 </button>
+
                 <button
                   type="button"
                   data-role="end-youtube"
@@ -261,6 +322,7 @@ defmodule VeejrWeb.CallLive do
                 </button>
               </div>
             </div>
+
             <button
               type="button"
               data-role="youtube-unlock"
@@ -284,8 +346,10 @@ defmodule VeejrWeb.CallLive do
               <div class="flex items-start justify-between gap-4">
                 <div>
                   <h2 class="text-xl font-semibold">Share YouTube</h2>
+
                   <p class="mt-1 text-sm opacity-65">You will control playback for both of you.</p>
                 </div>
+
                 <button
                   type="button"
                   data-role="cancel-youtube"
@@ -295,6 +359,7 @@ defmodule VeejrWeb.CallLive do
                   <.icon name="hero-x-mark" class="size-5" />
                 </button>
               </div>
+
               <div class="mt-5 [&_.fieldset]:mb-0">
                 <.input
                   id="call-youtube-input"
@@ -307,12 +372,15 @@ defmodule VeejrWeb.CallLive do
                   autocomplete="off"
                 />
               </div>
+
               <p data-role="call-youtube-error" class="mt-2 hidden text-sm text-error"></p>
+
               <button type="button" data-role="start-youtube" class="btn btn-primary mt-4 w-full">
                 <.icon name="hero-play" class="size-4" /> Share video
               </button>
             </div>
           </div>
+
           <p
             id="call-network-adjustment"
             data-role="call-notice"
@@ -328,8 +396,10 @@ defmodule VeejrWeb.CallLive do
             <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
               <div>
                 <h2 class="font-semibold">Call chat</h2>
+
                 <p data-role="chat-status" class="text-xs opacity-55">Connecting securely…</p>
               </div>
+
               <button
                 id="call-chat-close"
                 type="button"
@@ -358,6 +428,7 @@ defmodule VeejrWeb.CallLive do
               class="border-t border-base-300 p-3 transition"
             >
               <div data-role="chat-files" class="mb-2 hidden flex-wrap gap-1.5"></div>
+
               <div class="flex items-end gap-2">
                 <label
                   for="call-chat-files"
@@ -367,6 +438,7 @@ defmodule VeejrWeb.CallLive do
                   <.icon name="hero-paper-clip" class="size-5" />
                   <span class="sr-only">Attach files</span>
                 </label>
+
                 <input
                   id="call-chat-files"
                   data-role="chat-file-input"
@@ -387,6 +459,7 @@ defmodule VeejrWeb.CallLive do
                     class="max-h-28 min-h-10 w-full resize-none rounded-2xl border border-base-300 bg-base-100 px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
+
                 <button
                   id="call-chat-send"
                   type="button"
@@ -398,6 +471,7 @@ defmodule VeejrWeb.CallLive do
                   <.icon name="hero-paper-airplane" class="size-4" />
                 </button>
               </div>
+
               <p data-role="chat-error" class="mt-2 hidden text-xs text-error" role="alert"></p>
             </div>
           </aside>
@@ -412,7 +486,6 @@ defmodule VeejrWeb.CallLive do
                 <video
                   id="call-setup-preview"
                   data-role="setup-video"
-                  autoplay
                   playsinline
                   muted
                   class="absolute inset-0 size-full object-cover"
@@ -430,12 +503,14 @@ defmodule VeejrWeb.CallLive do
                   <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                     Private preview
                   </p>
+
                   <h2
                     data-role="setup-title"
                     class="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
                   >
                     Check your devices
                   </h2>
+
                   <p data-role="setup-help" class="mt-2 text-sm opacity-65">
                     Your preview stays on this device. Choose what you want to use, then join.
                   </p>
@@ -446,6 +521,7 @@ defmodule VeejrWeb.CallLive do
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide opacity-60">
                       Microphone
                     </span>
+
                     <select
                       id="call-microphone"
                       data-role="microphone-select"
@@ -459,6 +535,7 @@ defmodule VeejrWeb.CallLive do
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide opacity-60">
                       Camera
                     </span>
+
                     <select
                       id="call-camera"
                       data-role="camera-select"
@@ -467,6 +544,7 @@ defmodule VeejrWeb.CallLive do
                       <option>Detecting cameras…</option>
                     </select>
                   </label>
+
                   <label
                     data-role="speaker-field"
                     class="hidden"
@@ -475,6 +553,7 @@ defmodule VeejrWeb.CallLive do
                     <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide opacity-60">
                       Speaker
                     </span>
+
                     <select
                       id="call-speaker"
                       data-role="speaker-select"
@@ -495,6 +574,7 @@ defmodule VeejrWeb.CallLive do
                   >
                     Preparing devices…
                   </button>
+
                   <button
                     id="call-retry-media"
                     type="button"
@@ -531,6 +611,7 @@ defmodule VeejrWeb.CallLive do
           >
             🔄 Camera
           </button>
+
           <button
             :if={@can_add_participant}
             id="call-add-someone"
@@ -541,6 +622,7 @@ defmodule VeejrWeb.CallLive do
           >
             <.icon name="hero-user-plus" class="size-4" /> Add someone
           </button>
+
           <button
             data-role="share-screen"
             title="Share your screen or a window"
@@ -548,6 +630,7 @@ defmodule VeejrWeb.CallLive do
           >
             🖥 Share screen
           </button>
+
           <button
             id="call-youtube"
             type="button"
@@ -559,6 +642,7 @@ defmodule VeejrWeb.CallLive do
             <.icon name="hero-play-circle" class="size-4" />
             <span data-role="youtube-share-label">YouTube</span>
           </button>
+
           <button
             id="call-fit"
             type="button"
@@ -569,6 +653,7 @@ defmodule VeejrWeb.CallLive do
             <.icon name="hero-arrows-pointing-in" class="size-4" />
             <span data-role="fit-label">Fill</span>
           </button>
+
           <button
             id="call-chat-toggle"
             type="button"
@@ -586,6 +671,7 @@ defmodule VeejrWeb.CallLive do
               0
             </span>
           </button>
+
           <button
             id="call-pip"
             type="button"
@@ -596,6 +682,7 @@ defmodule VeejrWeb.CallLive do
             <.icon name="hero-window" class="size-4" />
             <span data-role="pip-label">Picture in picture</span>
           </button>
+
           <button
             id="call-popout"
             type="button"
@@ -605,6 +692,7 @@ defmodule VeejrWeb.CallLive do
           >
             <.icon name="hero-arrow-top-right-on-square" class="size-4" /> Pop out
           </button>
+
           <button
             id="call-fullscreen"
             type="button"
@@ -615,6 +703,7 @@ defmodule VeejrWeb.CallLive do
             <.icon name="hero-arrows-pointing-out" class="size-4" />
             <span data-role="fullscreen-label">Fullscreen</span>
           </button>
+
           <button
             id="call-devices"
             type="button"
@@ -648,11 +737,13 @@ defmodule VeejrWeb.CallLive do
               <h2 id="call-add-participant-title" class="text-xl font-semibold tracking-tight">
                 Add someone
               </h2>
+
               <p class="mt-1 text-sm opacity-65">
                 Up to {Calls.max_participants()} people can share one call. Whoever you pick is
                 rung and still has to accept.
               </p>
             </div>
+
             <button
               id="call-add-participant-close"
               type="button"
@@ -733,6 +824,15 @@ defmodule VeejrWeb.CallLive do
              |> put_flash(:info, "Call declined.")
              |> push_navigate(to: return_to(params, call, user), replace: true)}
 
+          eligible?(call, user) ->
+            {:ok,
+             assign(socket,
+               voicemail: true,
+               call: call,
+               return_to: return_to(params, call, user),
+               page_title: "Leave a voice message"
+             )}
+
           call.state not in ["ringing", "accepted"] ->
             {:ok,
              socket
@@ -758,7 +858,7 @@ defmodule VeejrWeb.CallLive do
           case Calls.join_call(user, call.public_id) do
             {:ok, _call} -> :ok
             # raced with a cancel — the ended broadcast will redirect us
-            {:error, _} -> :ok
+            {:error, _} -> send(self(), {:call_ended, call.public_id, "ended"})
           end
 
         role == "caller" and call.state == "accepted" ->
@@ -844,7 +944,40 @@ defmodule VeejrWeb.CallLive do
     end
   end
 
+  defp eligible?(call, user) do
+    Machine.enabled?() and call.caller_id == user.id and not call.cancel_requested and
+      is_integer(call.offer_until) and call.offer_until > Machine.now() and
+      call.state in ["missed", "declined"]
+  end
+
   @impl true
+  def handle_event("open_voicemail", _, %{assigns: %{voicemail: true}} = socket) do
+    id = socket.assigns.call.public_id
+
+    case Machine.offer(socket.assigns.current_scope, id) do
+      {:ok, %{available: true} = offer} ->
+        callee = socket.assigns.call.callee
+
+        {:reply,
+         Map.merge(offer, %{handle: Social.Address.handle(callee), public_key: callee.public_key}),
+         socket}
+
+      _ ->
+        {:reply, %{error: "Voicemail is unavailable. Try again or write a message."}, socket}
+    end
+  end
+
+  def handle_event("leave_voicemail", params, %{assigns: %{voicemail: true}} = socket) do
+    path =
+      if params["write"],
+        do: conversation_path(socket.assigns.call, socket.assigns.current_scope.user),
+        else: socket.assigns.return_to
+
+    {:noreply, push_navigate(socket, to: path, replace: true)}
+  end
+
+  def handle_event(_, _, %{assigns: %{voicemail: true}} = socket), do: {:noreply, socket}
+
   def handle_event("signal", %{"ciphertext" => ciphertext, "nonce" => nonce} = params, socket) do
     user = socket.assigns.current_scope.user
     target = parse_target(params["target"])
@@ -925,6 +1058,12 @@ defmodule VeejrWeb.CallLive do
   end
 
   @impl true
+  def handle_info(_, %{assigns: %{voicemail: true}} = socket), do: {:noreply, socket}
+
+  def handle_info({:call_peer_joined, id}, socket) do
+    handle_info({:call_peer_joined, id, socket.assigns.peer.id}, socket)
+  end
+
   def handle_info({:call_peer_joined, _id, participant_id}, socket) do
     me = socket.assigns.current_scope.user.id
 
@@ -970,7 +1109,17 @@ defmodule VeejrWeb.CallLive do
     end
   end
 
-  def handle_info({:call_ended, _id, reason}, socket) do
+  def handle_info({:call_ended, id, reason}, %{assigns: %{call: %{public_id: id}}} = socket) do
+    call = Machine.find(id)
+
+    if call && eligible?(call, socket.assigns.current_scope.user) do
+      {:noreply, assign(socket, voicemail: true, call: call, page_title: "Leave a voice message")}
+    else
+      handle_info({:return_after_call, reason}, socket)
+    end
+  end
+
+  def handle_info({:return_after_call, reason}, socket) do
     message =
       case reason do
         "declined" -> "Call declined."
@@ -1026,7 +1175,8 @@ defmodule VeejrWeb.CallLive do
     fallback = conversation_path(call, user)
 
     case URI.parse(params["return_to"] || "") do
-      %URI{scheme: nil, host: nil, path: "/messages", fragment: nil} = uri ->
+      %URI{scheme: nil, host: nil, path: path, fragment: nil} = uri
+      when path in ["/messages", "/messages/simple", "/contacts/simple", "/calls"] ->
         URI.to_string(uri)
 
       _uri ->

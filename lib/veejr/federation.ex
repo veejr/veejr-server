@@ -232,24 +232,28 @@ defmodule Veejr.Federation do
 
   def deliver_call_schedule_cancellation(_schedule, %User{}, %User{host: nil}), do: :ok
 
-  def handle_call_invite(
-        %{
-          "from" => %{"username" => username, "authority" => authority},
-          "to" => to,
-          "call_id" => call_id
-        },
-        verified_authority
-      )
-      when is_binary(call_id) do
+  def handle_machine_invite(p, peer), do: receive_invite(p, peer, "owner")
+  def handle_call_invite(p, peer), do: receive_invite(p, peer, nil)
+
+  defp receive_invite(
+         %{
+           "from" => %{"username" => username, "authority" => authority},
+           "to" => to,
+           "call_id" => call_id
+         },
+         verified_authority,
+         mode
+       )
+       when is_binary(call_id) do
     with :ok <- validate_origin(username, authority, verified_authority),
          {:ok, remote} <- ensure_remote_user(username, authority),
          %User{host: nil} = local <-
            Veejr.Accounts.get_user_by_username(to) || {:error, :unknown_recipient} do
-      Veejr.Calls.receive_remote_invite(remote, local, call_id)
+      Veejr.Calls.receive_remote_invite(remote, local, call_id, mode)
     end
   end
 
-  def handle_call_invite(_, _), do: {:error, :bad_request}
+  defp receive_invite(_, _, _), do: {:error, :bad_request}
 
   def handle_call_update(%{"call_id" => call_id, "event" => event}, verified_authority)
       when is_binary(call_id) do

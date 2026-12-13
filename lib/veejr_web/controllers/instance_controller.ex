@@ -15,6 +15,7 @@ defmodule VeejrWeb.InstanceController do
   def instance(conn, _params) do
     json(conn, %{
       software: "veejr",
+      federation_extensions: Veejr.Calls.Machine.extensions(),
       version: Veejr.version(),
       name: Veejr.instance_name(),
       description: Veejr.instance_description(),

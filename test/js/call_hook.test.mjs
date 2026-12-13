@@ -19,6 +19,25 @@ function classList(...initial) {
   }
 }
 
+test("a microphone granted after the answering machine opens is released", async t => {
+  let grant
+  const devices = {getUserMedia: () => new Promise(resolve => { grant = resolve })}
+  const old = Object.getOwnPropertyDescriptor(navigator, "mediaDevices")
+  Object.defineProperty(navigator, "mediaDevices", {value: devices, configurable: true})
+  t.after(() => {
+    if (old) Object.defineProperty(navigator, "mediaDevices", old)
+    else delete navigator.mediaDevices
+  })
+  let stopped = 0
+  const hook = {}
+  const ready = CallSession.acquireMedia.call(hook)
+  hook.callDisposed = true
+  grant({getTracks: () => [{stop: () => stopped++}, {stop: () => stopped++}]})
+  assert.equal(await ready, false)
+  assert.equal(stopped, 2)
+  assert.equal(hook.localStream, null)
+})
+
 test("conference startup restores a previously hidden device check", () => {
   const setupEl = {classList: classList("hidden")}
 

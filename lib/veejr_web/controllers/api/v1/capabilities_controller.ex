@@ -9,7 +9,8 @@ defmodule VeejrWeb.Api.V1.CapabilitiesController do
       message_kinds: Veejr.Messaging.Envelope.kinds() -- Veejr.Messaging.Envelope.private_kinds(),
       instance_mode: Veejr.instance_mode(),
       android_push: Veejr.Push.AndroidPush.enabled?(),
-      extensions: %{calls: 1, receipts: 1, people_search: 1},
+      extensions:
+        Map.merge(%{calls: 1, receipts: 1, people_search: 1}, Veejr.Calls.Machine.extensions()),
       add_ons: Enum.map(Veejr.AddOns.enabled_ids(), &to_string/1)
     })
   end

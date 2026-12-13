@@ -4104,3 +4104,18 @@ select :is(option, optgroup) {
     transition: none;
   }
 }
+
+/* Private post-call recorder */
+.vm-panel { width:min(100%,32rem); margin:clamp(1rem,6vh,4rem) auto; border-radius:1.75rem; background:#123437; color:#f5fbfb; padding:clamp(1.25rem,5vw,2.25rem); box-shadow:0 16px 54px #102f3826; overflow-wrap:anywhere; }
+.vm-panel h2 { font-size:1.65rem; line-height:1.22; font-weight:650; letter-spacing:-.03em; margin:.4rem 0; color:inherit; }
+.vm-panel .vm-label { color:#8cedd2; font-size:.75rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+.vm-content { margin:1.5rem 0 .75rem; line-height:1.6; }
+.vm-status { font-size:.9rem; color:#a3f2db; }
+.vm-time { display:block; font-size:2rem; font-variant-numeric:tabular-nums; }
+.vm-panel audio { width:100%; margin-top:1rem; }
+.vm-actions { display:flex; flex-wrap:wrap; gap:.625rem; margin-top:1.3rem; }
+.vm-panel button { flex:auto; transition:background .15s; cursor:pointer; padding:.75rem 1rem; border-radius:1rem; background:#295255; color:#fff; font-weight:600; min-height:46px; }
+.vm-panel button.vm-main { flex-basis:100%; background:#96f4d7; color:#103534; }
+.vm-panel button:focus-visible { outline:3px solid #ffc783; outline-offset:3px; }
+.vm-panel button:hover { filter:brightness(1.12); }
+.vm-panel button:disabled { opacity:.62; cursor:progress; }

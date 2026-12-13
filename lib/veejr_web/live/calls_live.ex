@@ -2,7 +2,7 @@ defmodule VeejrWeb.CallsLive do
   use VeejrWeb, :live_view
 
   alias Veejr.{Calls, Social}
-  alias Veejr.Calls.ScheduledCall
+  alias Veejr.Calls.{Machine, ScheduledCall}
 
   @impl true
   def render(assigns) do
@@ -13,24 +13,73 @@ defmodule VeejrWeb.CallsLive do
       pending_count={@pending_count}
       container_class="mx-auto max-w-5xl space-y-6"
     >
+      <section
+        :if={@machine_form}
+        id="answering-machine"
+        class="rounded-3xl border border-base-300 bg-base-100 p-6"
+      >
+        <h2 class="flex items-center gap-2 text-xl font-semibold">
+          <.icon name="hero-microphone" class="size-5" />Answering machine
+        </h2>
+
+        <p class="mt-1 mb-4 text-sm opacity-75">
+          Friends can leave an encrypted voice message up to two minutes long. Rejecting a call always ends it.
+        </p>
+
+        <.form
+          for={@machine_form}
+          phx-submit="save_machine"
+          id="answering-machine-settings"
+          class="flex flex-wrap items-center gap-5"
+        >
+          <.input
+            type="checkbox"
+            field={@machine_form[:enabled]}
+            label="Offer voicemail on missed calls"
+          />
+          <.input
+            type="select"
+            field={@machine_form[:ring_seconds]}
+            label="Ring for"
+            options={for n <- [15, 30, 45, 60], do: {"#{n} seconds", n}}
+          />
+          <.input
+            type="checkbox"
+            field={@machine_form[:offer_on_busy]}
+            label="Offer when I choose Busy"
+          />
+          <button
+            type="submit"
+            id="save-machine"
+            class="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-content hover:brightness-110"
+            phx-disable-with="Saving…"
+          >Save settings</button>
+        </.form>
+      </section>
+
       <section class="overflow-hidden rounded-[32px] border border-base-300 bg-base-100 shadow-sm">
         <div class="grid gap-0 lg:grid-cols-[0.92fr_1.08fr]">
           <div class="bg-gradient-to-br from-primary/15 via-base-200 to-secondary/10 p-6 sm:p-8">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               Calls
             </p>
+
             <h1 class="mt-2 text-3xl font-semibold tracking-tight">Plan time together</h1>
+
             <p class="mt-3 max-w-md text-sm leading-relaxed opacity-70">
               Schedule a private one-to-one call. Both people see the plan and shared notes,
               with device notifications and email reminders before it starts.
             </p>
+
             <div class="mt-6 rounded-3xl border border-base-300/80 bg-base-100/75 p-4 backdrop-blur">
               <div class="flex items-start gap-3">
                 <div class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <.icon name="hero-bell-alert" class="size-5" />
                 </div>
+
                 <div>
                   <p class="font-medium">Persistent reminders</p>
+
                   <p class="mt-1 text-xs leading-relaxed opacity-65">
                     Schedules survive restarts. Notification permission is requested after your
                     first interaction with veejr.
@@ -42,6 +91,7 @@ defmodule VeejrWeb.CallsLive do
 
           <div class="p-6 sm:p-8">
             <h2 class="text-xl font-semibold">Schedule a call</h2>
+
             <.form
               for={@schedule_form}
               id="schedule-call-form"
@@ -57,8 +107,7 @@ defmodule VeejrWeb.CallsLive do
                 prompt="Choose a friend"
                 options={Enum.map(@friends, &{Social.Address.handle(&1), &1.id})}
                 required
-              />
-              <.input field={@schedule_form[:scheduled_for]} type="hidden" />
+              /> <.input field={@schedule_form[:scheduled_for]} type="hidden" />
               <.input
                 id="scheduled-call-local-time"
                 name="scheduled_for_local"
@@ -99,6 +148,7 @@ defmodule VeejrWeb.CallsLive do
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
               Your calendar
             </p>
+
             <h2 class="mt-1 text-2xl font-semibold tracking-tight">Scheduled calls</h2>
           </div>
           <span class="badge badge-outline">{length(@schedules)}</span>
@@ -111,6 +161,7 @@ defmodule VeejrWeb.CallsLive do
         >
           <.icon name="hero-calendar-days" class="mx-auto size-8 opacity-35" />
           <p class="mt-3 font-medium">Nothing scheduled yet</p>
+
           <p class="mt-1 text-sm opacity-60">Choose a friend and a time above.</p>
         </div>
 
@@ -127,6 +178,7 @@ defmodule VeejrWeb.CallsLive do
             <span class="min-w-0 flex-1 truncate font-semibold">
               {Social.Address.handle(peer(schedule, @current_scope.user))}
             </span>
+
             <time
               id={"scheduled-call-time-#{schedule.id}"}
               phx-hook="LocalTime"
@@ -135,11 +187,13 @@ defmodule VeejrWeb.CallsLive do
             >
               {Calendar.strftime(schedule.scheduled_for, "%b %d, %Y %H:%M UTC")}
             </time>
+
             <.icon
               name="hero-chevron-down"
               class="size-4 shrink-0 opacity-55 transition-transform group-open:rotate-180"
             />
           </summary>
+
           <div class="border-t border-base-300 p-5">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div class="flex min-w-0 items-center gap-4">
@@ -152,8 +206,10 @@ defmodule VeejrWeb.CallsLive do
                     <h3 class="truncate text-lg font-semibold">
                       {Social.Address.handle(peer(schedule, @current_scope.user))}
                     </h3>
+
                     <span class={status_class(schedule.status)}>{status_label(schedule.status)}</span>
                   </div>
+
                   <p class="mt-1 text-xs opacity-60">
                     Reminder {reminder_label(schedule.reminder_minutes)}
                     <span :if={schedule.organizer_id != @current_scope.user.id}>
@@ -174,6 +230,7 @@ defmodule VeejrWeb.CallsLive do
                 >
                   <.icon name="hero-phone" class="size-4" /> Start now
                 </button>
+
                 <span
                   :if={schedule.organizer_id != @current_scope.user.id}
                   class="rounded-xl bg-base-200 px-3 py-2 text-xs opacity-65"
@@ -207,6 +264,7 @@ defmodule VeejrWeb.CallsLive do
                     Shared by {Social.Address.handle(schedule.organizer)}.
                   <% end %>
                 </p>
+
                 <button
                   :if={schedule.organizer_id == @current_scope.user.id}
                   id={"save-scheduled-call-note-#{schedule.id}"}
@@ -224,9 +282,12 @@ defmodule VeejrWeb.CallsLive do
               class="mt-4 rounded-2xl border border-error/25 bg-error/5 p-4"
             >
               <p class="flex items-center gap-2 text-sm font-semibold text-error">
-                <.icon name="hero-calendar-days" class="size-4" />
-                {cancellation_actor_label(schedule, @current_scope.user)}
+                <.icon name="hero-calendar-days" class="size-4" /> {cancellation_actor_label(
+                  schedule,
+                  @current_scope.user
+                )}
               </p>
+
               <p
                 :if={schedule.cancellation_reason}
                 id={"scheduled-call-cancellation-reason-#{schedule.id}"}
@@ -256,6 +317,7 @@ defmodule VeejrWeb.CallsLive do
                 <p class="text-xs leading-relaxed opacity-65">
                   The other person will receive an email with your reason.
                 </p>
+
                 <button
                   id={"cancel-scheduled-call-#{schedule.id}"}
                   type="submit"
@@ -295,13 +357,44 @@ defmodule VeejrWeb.CallsLive do
      socket
      |> assign(
        page_title: "Calls",
+       machine_form: if(Machine.enabled?(), do: machine_form(socket.assigns.current_scope)),
        friends: friends,
        schedule_form: schedule_form(selected_friend_id)
      )
      |> assign_schedules(user)}
   end
 
+  defp machine_form(scope) do
+    Machine.settings(scope)
+    |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end)
+    |> to_form(as: :machine)
+  end
+
   @impl true
+  def handle_event("save_machine", _, %{assigns: %{machine_form: nil}} = socket),
+    do: {:noreply, socket}
+
+  def handle_event("save_machine", %{"machine" => p}, socket) when is_map(p) do
+    scope = socket.assigns.current_scope
+
+    attrs = %{
+      "revision" => socket.assigns.machine_form.params["revision"],
+      "enabled" => p["enabled"] == "true",
+      "offer_on_busy" => p["offer_on_busy"] == "true",
+      "ring_seconds" => Enum.find([15, 30, 45, 60], &(to_string(&1) == p["ring_seconds"])),
+      "greeting" => "standard"
+    }
+
+    result = Machine.enabled?() && Machine.update(scope, attrs)
+
+    {kind, msg} =
+      if match?({:ok, _}, result),
+        do: {:info, "Answering machine updated."},
+        else: {:error, "Settings changed. Review and try again."}
+
+    {:noreply, socket |> assign(machine_form: machine_form(scope)) |> put_flash(kind, msg)}
+  end
+
   def handle_event("schedule", %{"schedule" => params}, socket) do
     user = socket.assigns.current_scope.user
 

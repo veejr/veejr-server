@@ -1,7 +1,16 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
 
-import {attachmentDownloadUrls} from "../../assets/js/veejr/hooks/shared.js"
+import {attachmentDownloadUrls, attachmentMime} from "../../assets/js/veejr/hooks/shared.js"
+
+test("a voice clip uses audio playback even when its extension also supports video", () => {
+  for (const ext of ["webm", "mp4"]) {
+    const name = "voice-message." + ext
+    assert.equal(attachmentMime({name, mime: "audio/" + ext}), "audio/" + ext)
+    assert.equal(attachmentMime({name, mime: "video/" + ext}), "video/" + ext)
+    assert.equal(attachmentMime({name}), "video/" + ext)
+  }
+})
 
 test("federated attachments are relayed through a same-origin browser URL", () => {
   const urls = attachmentDownloadUrls({

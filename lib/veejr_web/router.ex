@@ -131,6 +131,9 @@ defmodule VeejrWeb.Router do
     delete "/auth/session", AuthController, :logout
     put "/devices/current/push-token", AuthController, :register_push_token
     delete "/devices/current/push-token", AuthController, :delete_push_token
+    get "/me/answering-machine", MachineController, :show
+    put "/me/answering-machine", MachineController, :update
+    get "/calls/:call_id/answering-machine", MachineController, :offer
     get "/me", MeController, :show
     put "/keys", KeysController, :create
     get "/notifications", NotificationController, :index
@@ -190,6 +193,10 @@ defmodule VeejrWeb.Router do
     post "/notify", FederationController, :notify
     post "/key_update", FederationController, :key_update
     post "/account_move", FederationController, :account_move
+    post "/am_invite", FederationController, :am_invite
+    post "/am_status", FederationController, :am_status
+    post "/am_cancel", FederationController, :am_cancel
+    post "/am_result", FederationController, :am_result
     post "/call_invite", FederationController, :call_invite
     post "/call_update", FederationController, :call_update
     post "/call_signal", FederationController, :call_signal

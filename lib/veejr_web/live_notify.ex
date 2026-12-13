@@ -156,6 +156,7 @@ defmodule VeejrWeb.LiveNotify do
   defp push_call_ring(socket, call) do
     push_event(socket, "veejr:ring", %{
       call_id: call.public_id,
+      expires_at: call.ring_deadline || System.system_time(:second) + 60,
       from: Veejr.Social.Address.handle(call.caller)
     })
   end

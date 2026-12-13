@@ -7,6 +7,18 @@ defmodule VeejrWeb.BlobControllerTest do
   alias Veejr.Messaging.Envelope
   alias Veejr.{Messaging, Repo}
 
+  test "uploads advertise the configured home even when viewed through an alias", %{conn: conn} do
+    conn =
+      conn
+      |> log_in_user(user_fixture())
+      |> Map.put(:host, "browser-alias.example")
+      |> put_req_header("content-type", "application/octet-stream")
+      |> post(~p"/blobs", "sealed audio")
+
+    assert %{"origin" => origin, "id" => _, "size" => 12} = json_response(conn, 200)
+    assert origin == VeejrWeb.Endpoint.url()
+  end
+
   describe "GET /api/blobs/:id (public capability)" do
     setup do
       owner = user_fixture()

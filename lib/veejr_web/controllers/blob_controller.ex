@@ -17,7 +17,7 @@ defmodule VeejrWeb.BlobController do
       {:ok, body, conn} ->
         case Messaging.create_blob(user, body) do
           {:ok, blob} ->
-            json(conn, %{id: blob.public_id, size: blob.size})
+            json(conn, %{id: blob.public_id, size: blob.size, origin: VeejrWeb.Endpoint.url()})
 
           {:error, :too_large} ->
             conn
