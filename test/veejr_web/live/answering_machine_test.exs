@@ -47,6 +47,17 @@ defmodule VeejrWeb.AnsweringMachineTest do
       end)
     end
 
+    test "the client inbox switch is independent of signed federation", %{conn: conn} do
+      path = "/api/v1/capabilities"
+
+      assert get(conn, path) |> json_response(200) |> get_in(["extensions", "voicemail_inbox"]) ==
+               1
+
+      refute Map.has_key?(Machine.extensions(), :voicemail_inbox)
+      Application.put_env(:veejr, :voicemail_inbox, false)
+      refute get(conn, path) |> json_response(200) |> get_in(["extensions", "voicemail_inbox"])
+    end
+
     test "rings the selected friend once and returns to Calls", %{conn: conn, a: a, b: b} do
       {:ok, view, _} = live(conn, "/calls")
       assert has_element?(view, "#voicemail-inbox")
