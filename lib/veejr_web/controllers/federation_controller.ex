@@ -12,8 +12,10 @@ defmodule VeejrWeb.FederationController do
   # budget on top of the pipeline's: a peer flapping its users must not be
   # able to spend the allowance that friend requests and message notices
   # share.
-  plug VeejrWeb.Plugs.RateLimit,
-       [bucket: :federation_presence, by: :federation_authority] when action == :presence
+  plug(
+    VeejrWeb.Plugs.RateLimit,
+    [bucket: :federation_presence, by: :federation_authority] when action == :presence
+  )
 
   def friend_request(conn, params),
     do: respond(conn, Federation.handle_friend_request(params, conn.assigns.federation_peer))
@@ -30,7 +32,7 @@ defmodule VeejrWeb.FederationController do
   def account_move(conn, params),
     do: respond(conn, Federation.handle_account_move(params, conn.assigns.federation_peer))
 
-  for op <- ~w(invite status cancel result) do
+  for op <- ~w(invite status cancel result greeting) do
     def unquote(:"am_#{op}")(conn, params) do
       case Veejr.Calls.Machine.handle(unquote(op), params, conn.assigns.federation_peer) do
         {:ok, reply} ->

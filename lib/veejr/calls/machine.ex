@@ -24,7 +24,25 @@ defmodule Veejr.Calls.Machine do
         System.get_env("VEEJR_ANSWERING_MACHINE") == "1"
       )
 
-  def extensions, do: if(enabled?(), do: %{answering_machine: 1}, else: %{})
+  alias Veejr.Calls.Greetings
+
+  def inbox?,
+    do:
+      enabled?() and
+        Application.get_env(
+          :veejr,
+          :voicemail_inbox,
+          System.get_env("VEEJR_VOICEMAIL_INBOX") == "1"
+        )
+
+  def extensions do
+    cond do
+      Greetings.enabled?() -> %{answering_machine: 1, answering_machine_greetings: 1}
+      enabled?() -> %{answering_machine: 1}
+      true -> %{}
+    end
+  end
+
   def now, do: System.system_time(:second)
   def expiry(%Call{ring_deadline: n}) when is_integer(n), do: n
   def expiry(call), do: DateTime.to_unix(call.inserted_at) + 60
@@ -126,6 +144,37 @@ defmodule Veejr.Calls.Machine do
     end
   end
 
+  def greeting(%Scope{user: user}, id) do
+    with true <- Greetings.enabled?(),
+         %Call{caller_id: uid} = c when uid == user.id <- find(id),
+         true <- live_offer?(c) do
+      case c.ring_mode do
+        "local" ->
+          owner_greeting(c)
+
+        "mirror" ->
+          case post(c.callee.host, "greeting", c, %{}) do
+            {:ok, body} -> Greetings.packet(body)
+            _ -> nil
+          end
+
+        _ ->
+          nil
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp live_offer?(c),
+    do:
+      not c.cancel_requested and is_integer(c.offer_until) and c.offer_until > now() and
+        allowed?(c)
+
+  defp owner_greeting(c) do
+    if policy(c, c.decision), do: Greetings.read(c.callee_id, c.caller_id)
+  end
+
   defp still_allowed?(%Call{ring_mode: "local"} = c), do: policy(c, c.decision)
 
   defp still_allowed?(%Call{ring_mode: "mirror"} = c) do
@@ -192,6 +241,15 @@ defmodule Veejr.Calls.Machine do
   end
 
   def handle(_, _, _), do: {:error, :bad_request}
+
+  defp inbound("greeting", _, peer, %Call{ring_mode: "owner", caller: %{host: peer}} = c) do
+    with true <- Greetings.enabled?() and live_offer?(c),
+         %{} = payload <- owner_greeting(c) do
+      {:ok, payload}
+    else
+      _ -> {:error, :bad_request}
+    end
+  end
 
   defp inbound(
          "invite",

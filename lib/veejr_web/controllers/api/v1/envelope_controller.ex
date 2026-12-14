@@ -7,7 +7,17 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
 
   @page_size 50
 
-  def index(conn, params) do
+  def voice(conn, params) do
+    if Veejr.Calls.Machine.inbox?() do
+      history(conn, Map.put(params, "kind", "message"), true)
+    else
+      send_resp(conn, 404, "")
+    end
+  end
+
+  def index(conn, params), do: history(conn, params, false)
+
+  defp history(conn, params, voice?) do
     user = conn.assigns.current_scope.user
 
     with {:ok, kind} <- kind(params["kind"]),
@@ -22,8 +32,16 @@ defmodule VeejrWeb.Api.V1.EnvelopeController do
 
       {page, next_cursor} = page(envelopes)
 
+      page =
+        if voice? do
+          archives = Messaging.list_thread_archives(user)
+          Enum.reject(page, &Map.has_key?(archives, &1.thread_key))
+        else
+          page
+        end
+
       # Handing a copy to the recipient's client is what delivery means.
-      Messaging.mark_envelopes_delivered(user, Enum.map(page, & &1.id))
+      unless voice?, do: Messaging.mark_envelopes_delivered(user, Enum.map(page, & &1.id))
       receipts = Messaging.receipts_for_envelopes(user, page)
 
       conn

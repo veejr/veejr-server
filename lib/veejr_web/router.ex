@@ -134,6 +134,11 @@ defmodule VeejrWeb.Router do
     get "/me/answering-machine", MachineController, :show
     put "/me/answering-machine", MachineController, :update
     get "/calls/:call_id/answering-machine", MachineController, :offer
+    get "/me/answering-machine/greetings/current", GreetingController, :current
+    delete "/me/answering-machine/greetings/current", GreetingController, :reset
+    put "/me/answering-machine/greetings/:version/grants", GreetingController, :grants
+    post "/me/answering-machine/greetings/:version/activate", GreetingController, :activate
+    get "/calls/:call_id/answering-machine/greeting", GreetingController, :fetch
     get "/me", MeController, :show
     put "/keys", KeysController, :create
     get "/notifications", NotificationController, :index
@@ -173,6 +178,7 @@ defmodule VeejrWeb.Router do
   scope "/api/v1", VeejrWeb.Api.V1 do
     pipe_through [:api, :require_api_user, :limit_upload]
 
+    post "/me/answering-machine/greetings", GreetingController, :stage
     post "/blobs", BlobController, :create
   end
 
@@ -194,6 +200,7 @@ defmodule VeejrWeb.Router do
     post "/key_update", FederationController, :key_update
     post "/account_move", FederationController, :account_move
     post "/am_invite", FederationController, :am_invite
+    post "/am_greeting", FederationController, :am_greeting
     post "/am_status", FederationController, :am_status
     post "/am_cancel", FederationController, :am_cancel
     post "/am_result", FederationController, :am_result
@@ -220,6 +227,23 @@ defmodule VeejrWeb.Router do
       live_dashboard "/dashboard", metrics: VeejrWeb.Telemetry
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
+  end
+
+  scope "/voice", VeejrWeb.Api.V1 do
+    pipe_through [:browser, :require_authenticated_user]
+
+    get "/me/answering-machine/greetings/current", GreetingController, :current
+    delete "/me/answering-machine/greetings/current", GreetingController, :reset
+    put "/me/answering-machine/greetings/:version/grants", GreetingController, :grants
+    post "/me/answering-machine/greetings/:version/activate", GreetingController, :activate
+    get "/calls/:call_id/answering-machine/greeting", GreetingController, :fetch
+    get "/envelopes", EnvelopeController, :voice
+  end
+
+  scope "/voice", VeejrWeb.Api.V1 do
+    pipe_through [:browser, :require_authenticated_user, :limit_upload]
+
+    post "/me/answering-machine/greetings", GreetingController, :stage
   end
 
   ## Authentication routes

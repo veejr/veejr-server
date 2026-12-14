@@ -1,5 +1,7 @@
 # Answering machine · v1
 
+This guide covers the shipped 1.0 release. See [phase completion and next steps](ANSWERING_MACHINE_PROGRESS.md) for the development builds of both homes.
+
 The browser offers a private voice message after an unanswered one-to-one call between accepted friends. A recipient can enable or disable offers, choose 15, 30, 45 or 60 seconds, and decide whether Busy permits a message. The defaults are 30 seconds with both switches on once the operator enables this feature. Disabling offers restores 60 seconds on the next call. The owner can still decline without an offer.
 
 ## Local setup
@@ -9,6 +11,19 @@ The browser offers a private voice message after an unanswered one-to-one call b
 3. In Phoenix, open **Calls**. In Central, open **Settings**. Set a short ring time on the receiving account. Try Busy, Decline, Answer, cancel and timeout with the two accounts on one home and then with each home as caller. An older peer gets the existing call protocol. Do not retry a negotiated invitation as a legacy invitation.
 4. Choose **Leave a voice message** to recheck the offer and hear the standard greeting. Choose **Start recording** to request a fresh microphone stream, then stop, review and send. The recording is capped at two minutes and the smaller of 5 MiB and the local blob limit minus encryption overhead. Verify playback after unlocking and accepting the message if required. Test retry after going offline with an unlocked tab. A sent message has been acknowledged by the sender's home. This does not confirm delivery or playback.
 5. To pause rollout, unset the switch and restart. Keep the additive schema. New calls revert to legacy setup. Existing negotiated calls can still settle. Sent messages remain ordinary encrypted attachments.
+
+## Independent rollout
+
+Apply Phoenix `20261214062035_add_private_greetings.exs` and Central
+`0018_private_greetings.sql` before using this build. Keep the 1.0 switch
+on. For 1.1 set `VEEJR_PERSONAL_GREETINGS=1`. Verify
+`answering_machine_greetings` in client and federation discovery and test
+a recording in each direction. For 1.2 set `VEEJR_VOICEMAIL_INBOX=1`
+independently. Open Calls, unlock and check the device-local count,
+Incoming, Sent, playback and Call back. Disable either switch separately
+and restart or redeploy to pause it. Retain the additive tables and
+encrypted messages. New friends hear the standard greeting until the owner
+reopens unlocked greeting settings to refresh sharing.
 
 ## Shared contract
 
@@ -45,6 +60,6 @@ For the isolated upgrade and rollback rehearsal see `conformance/answering-machi
 
 See the [final staging results](ANSWERING_MACHINE_VERIFICATION.md#final-cloudflare-staging-round) for measured outcomes and remaining checks.
 
-Phoenix 0.4.48 supports the answering machine when the service environment sets `VEEJR_ANSWERING_MACHINE=1`. Central 0.4.0 enables it in the production Worker configuration. To pause Central, remove the flag from the deployed configuration and redeploy. Continue device testing for denied permission, disappearing tabs, key changes, reconnects and older clients. Verify missed alarms and account changes on a staging Worker. Review lingering mirrors and callback retry behavior under long outages. The recorder currently needs IndexedDB and Web Locks to send. A personal greeting, a separate mailbox and native recording are later work.
+Phoenix 0.4.48 supports the answering machine when the service environment sets `VEEJR_ANSWERING_MACHINE=1`. Central 0.4.0 enables it in the production Worker configuration. To pause Central, remove the flag from the deployed configuration and redeploy. Continue device testing for denied permission, disappearing tabs, key changes, reconnects and older clients. Verify missed alarms and account changes on a staging Worker. Review lingering mirrors and callback retry behavior under long outages. The recorder currently needs IndexedDB and Web Locks to send. The 1.1 personal greeting and 1.2 inbox are available on the development branches. Native Android voicemail recording remains planned.
 
 The [draft contract](ANSWERING_MACHINE_SPEC.md) and [implementation backlog](ANSWERING_MACHINE_PLAN.md) describe the target. This page describes the implemented subset. The crypto smoke test runs separately with Node 24 via `node --experimental-strip-types scripts/verify-voicemail-interop.mjs . ../veejrcentral`.

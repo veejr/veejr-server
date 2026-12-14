@@ -95,7 +95,14 @@ defmodule Veejr.Federation.Client do
       {"x-veejr-signature", signature}
     ]
 
-    case Req.post(req(authority), url: path, body: body, headers: headers) do
+    limit = if path == "/api/federation/am_greeting", do: 384 * 1024, else: 512 * 1024
+
+    case Req.post(req(authority),
+           url: path,
+           body: body,
+           headers: headers,
+           into: OutboundHTTP.bounded_body(limit)
+         ) do
       {:ok, %Req.Response{body: :too_large}} ->
         {:error, :too_large}
 

@@ -4,6 +4,8 @@
 
 Start with one shared protocol and two independently deployable implementations. Work in a development checkout of Phoenix and a feature branch of Central. Keep both live instances and production credentials out of development and testing. This plan records the original baseline. The [1.0 verification record](ANSWERING_MACHINE_VERIFICATION.md) tracks the implementation, staging results and open release checks.
 
+For the 14 December progress review, see [phase completion and next steps](ANSWERING_MACHINE_PROGRESS.md). It maps the three product phases to the actual release order, including configurable delay and federation in 1.0.
+
 ## 1. Baseline and engineering choices
 
 | Area | Phoenix · veej_fable | Cloudflare · veejrcentral |

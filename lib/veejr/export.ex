@@ -73,6 +73,12 @@ defmodule Veejr.Export do
       file_hashes: Map.new(payload_files, fn {name, binary} -> {name, sha256(binary)} end)
     }
 
+    manifest =
+      case Veejr.Calls.Greetings.export_copy(Accounts.Scope.for_user(user)) do
+        nil -> manifest
+        copy -> Map.put(manifest, :answering_machine_greeting, copy)
+      end
+
     files =
       [{~c"export.json", Jason.encode!(manifest, pretty: true)}] ++
         Enum.map(payload_files, fn {name, binary} -> {String.to_charlist(name), binary} end)

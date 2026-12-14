@@ -1,4 +1,8 @@
-# Answering machine 1.0 verification
+# Answering machine verification
+
+See [phase completion and next steps](ANSWERING_MACHINE_PROGRESS.md) for the current status of both homes.
+
+## Release 1.0
 
 **13 December 2026 · Phoenix 0.4.48 and Central 0.4.0.** The offline upgrade, mixed-version calls, rollback and restore passed. This record covers verification before rollout. The remaining checks below are open.
 
@@ -72,4 +76,60 @@ The [acceptance plan](ANSWERING_MACHINE_PLAN.md#5-acceptance-and-verification) l
 | R08–R11 | Firefox, Safari, physical Android Chrome and iOS Safari, cross-codec playback, backgrounding, microphone interruptions, accessibility, quota and multi-tab retries, relay expiry and R2 cleanup. |
 | Release review | Review the decision table, privacy evidence and both implementations. Save production version identifiers before any future rollout. |
 
-Personal greetings and the dedicated mailbox are later milestones.
+## 1.1 direct HTTPS verification, 14 December 2026
+
+A fresh Worker, D1 through 0018, private R2, Durable Objects and a test Phoenix
+database ran with greetings on and inbox off. The gateway passed 19 negative
+checks and both routing checks. Anonymous public reads were denied. Chrome
+and Edge used synthetic media. Busy and 15-second timeout passed in both
+directions, including microphone denial and retry, Central offline send,
+owner-to-caller greeting digest equality, and advancing message playback with
+matching bytes. Explicit rejection on either home suppressed recording.
+Reset on both homes restored the standard greeting and allowed recording,
+sending and playback in both directions.
+
+The first harness runs exposed two test races. Awaiting a browser promise
+inside a polling predicate could select an empty player, and a previous
+unread dot could select an older clip. The completed checks used a resolved
+digest for Phoenix and waited for one new accepted Central message.
+No physical device pass is inferred. New-friend sharing still refreshes in
+unlocked greeting settings. The existing dependency lock generated Hex
+advisories during setup, including Mint and Phoenix. Review separately.
+
+## Local development checks for 1.1 and 1.2
+
+**14 December 2026 · Local branches only.** Phoenix `mix precommit` passed 855 Elixir and 245 JavaScript tests. Central `npm run check` passed 235 tests and `npm run build:web` succeeded. The two-home crypto check passed in both directions. The results below cover the development branches and do not extend the earlier public HTTPS evidence to personal greetings or the inbox.
+
+The greeting and inbox switches default off. Run the new migration even for
+a dormant deployment because export and cleanup use the private tables.
+With `VEEJR_ANSWERING_MACHINE=1` set, use `VEEJR_PERSONAL_GREETINGS=1`
+and `VEEJR_VOICEMAIL_INBOX=1` independently. The paired disposable preview
+scripts use `AM_GREETINGS=1` and `AM_INBOX=1` instead. See the Central
+`conformance/README.md` for the three-terminal setup.
+
+- On Phoenix, open Calls and unlock voicemail. On Central, open You and
+  find Answering machine. Record and preview a personal greeting, then
+  choose Use greeting. Reset with Use standard greeting.
+- Audio is encrypted once per version and kept in private SQLite or D1
+  rows. Per owner there is at most one active and one staged recording,
+  each limited to 256 KiB of encrypted audio before base64 encoding.
+  The owner's export includes the active encrypted recording and self
+  grant. Moving to a new handle requires a new publication. Old grants
+  are bound to the original identities.
+- Eligible friends get individual grants. Reopening unlocked greeting
+  settings refreshes sharing after changes. Until then, a newly added
+  friend hears the standard greeting. Revoked friends lose server access
+  immediately and can retain previously downloaded copies.
+- The inbox scans authorized history by page after unlock. It keeps
+  metadata in memory, marks played locally and rechecks the envelope
+  before loading audio. Use Load older messages for further history.
+  Display-limited messages are skipped. Refresh rechecks recent changes.
+- Local tests used synthetic audio with Chrome and Edge for Busy, and
+  Firefox and Chrome for timeout and offline retry. Both directions
+  passed greeting and message byte comparisons, playback and inbox
+  checks. The crypto test also exercises 26 recipients and tampering.
+- Still open are public HTTPS tests for this build, Safari, physical phones,
+  automatic refresh outside settings, account migration and full inbox
+  invalidation across devices. The Windows WebKit test environment lacked
+  microphone recording support and failed WebM playback in a 1.0 check.
+  This does not establish how Safari behaves on an iPhone.

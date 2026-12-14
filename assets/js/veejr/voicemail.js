@@ -2,6 +2,17 @@
 // The host supplies the fixed recipient, authorization, encrypted queue and navigation.
 export function mountVoicemail(root, options) {
   const greeting = new Audio(options.greeting)
+  const editor = options.editor
+  const maxMs = editor ? 20000 : 120000
+  let personalUrl
+  function resetGreeting() {
+    greeting.pause()
+    if (personalUrl) {
+      URL.revokeObjectURL(personalUrl)
+      personalUrl = null
+      greeting.src = options.greeting
+    }
+  }
   let recorder, stream, file, preview, timer, context, queuedId
   let disposed = false, inFlight = false, generation = 0
   const node = (tag, text, cls) => {
@@ -62,17 +73,42 @@ export function mountVoicemail(root, options) {
     offer()
   }
   function offer() {
+    resetGreeting()
+    if (editor) {
+      view("Up to 20 seconds. Accepted friends can hear and keep your greeting.",
+        button("Record greeting", start, true), button("Cancel", editor.close))
+      return
+    }
     view("Leave a private voice message? Only you and your contact can listen.",
       button("Leave a voice message", async () => {
         status.textContent = "Checking availability…"
         await options.authorize()
+        if (disposed) return
+        if (options.personal) {
+          const abort = new AbortController()
+          const timeout = setTimeout(() => abort.abort(), 2000)
+          const fallback = new Promise(resolve => abort.signal.addEventListener("abort", () => resolve(null)))
+          try {
+            const clip = await Promise.race([options.personal(abort.signal), fallback])
+            if (disposed) return
+            if (clip && !abort.signal.aborted) {
+              personalUrl = URL.createObjectURL(clip)
+              greeting.src = personalUrl
+            }
+          } catch { /* Standard greeting stays available. */ }
+          finally { clearTimeout(timeout) }
+        }
         if (!disposed) welcome()
       }, true), button("Write a message", options.write), button("Close", options.close))
   }
   async function play() {
     greeting.currentTime = 0
     try { await greeting.play() }
-    catch { status.textContent = "Audio greeting unavailable. You can still record." }
+    catch {
+      if (disposed || recorder || stream) return
+      if (personalUrl) { resetGreeting(); return play() }
+      status.textContent = "Audio greeting unavailable. You can still record."
+    }
   }
   function welcome() {
     view("Please leave a message after the tone. You can listen before sending.",
@@ -93,6 +129,7 @@ export function mountVoicemail(root, options) {
       inFlight = false
       release()
       if (file) review()
+      else if (editor) offer()
       else welcome()
     })
     view("Waiting for microphone…", cancel)
@@ -107,7 +144,7 @@ export function mountVoicemail(root, options) {
         throw new Error("Recording cancelled.")
       }
       stream = input
-      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t))
+      const type = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(t => MediaRecorder.isTypeSupported(t))
       const r = new MediaRecorder(input, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 64000 })
       const parts = []
       let size = 0, duration = 0, failed = false
@@ -123,7 +160,7 @@ export function mountVoicemail(root, options) {
       if (disposed || current !== generation || document.hidden) throw new Error("Recording cancelled.")
       recorder = r
       const started = performance.now()
-      const elapsed = () => Math.min(120000, Math.round(performance.now() - started))
+      const elapsed = () => Math.min(maxMs, Math.round(performance.now() - started))
       const finish = () => {
         if (r.state !== "recording") return
         duration = elapsed()
@@ -157,27 +194,33 @@ export function mountVoicemail(root, options) {
       r.start(500)
       view("Recording · " + (track.label || "Microphone"), button("Stop", finish, true), button("Discard", discard))
       status.textContent = "Recording started"
-      const counter = node("strong", "0:00 / 2:00", "vm-time")
+      const counter = node("strong", "0:00 / " + clock(maxMs / 1000), "vm-time")
       content.append(counter)
       timer = setInterval(() => {
         const count = elapsed()
-        counter.textContent = clock(Math.floor(count / 1000)) + " / 2:00"
-        if (count >= 110000 && count < 110300) status.textContent = "Ten seconds remaining"
-        if (count >= 120000) finish()
+        counter.textContent = clock(Math.floor(count / 1000)) + " / " + clock(maxMs / 1000)
+        if (count >= maxMs - 10000 && count < maxMs - 9700) status.textContent = "Ten seconds remaining"
+        if (count >= maxMs) finish()
       }, 250)
       recorder.finish = finish
     } catch (e) {
       if (disposed || current !== generation) return
       release()
       if (file) review()
+      else if (editor) offer()
       else welcome()
       throw new Error(e.name === "NotAllowedError" ? "Microphone access denied. Go back to write instead." : e.message)
     }
   }
   function review() {
     view("Review your recording · " + clock(Math.ceil(file.durationMs / 1000)),
-      button("Send", async () => {
+      button(editor ? "Use greeting" : "Send", async () => {
         status.textContent = "Encrypting…"
+        if (editor) {
+          await editor.save(file)
+          forget()
+          return
+        }
         queuedId = await options.send(file)
         forget()
         if (!disposed) view("Queued on this device. Keep Veejr open and unlocked to send.",
@@ -208,6 +251,7 @@ export function mountVoicemail(root, options) {
     generation++
     stop()
     forget()
+    resetGreeting()
     document.removeEventListener("visibilitychange", hide)
     window.removeEventListener("veejr:outbox-sent", sent)
     window.removeEventListener("beforeunload", warn)
