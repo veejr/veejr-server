@@ -35,6 +35,38 @@ defmodule VeejrWeb.AnsweringMachineTest do
     %{a: a, b: b, conn: log_in_user(conn, a)}
   end
 
+  describe "inbox callback" do
+    setup do
+      previous = Application.get_env(:veejr, :voicemail_inbox)
+      Application.put_env(:veejr, :voicemail_inbox, true)
+
+      on_exit(fn ->
+        if is_nil(previous),
+          do: Application.delete_env(:veejr, :voicemail_inbox),
+          else: Application.put_env(:veejr, :voicemail_inbox, previous)
+      end)
+    end
+
+    test "rings the selected friend once and returns to Calls", %{conn: conn, a: a, b: b} do
+      {:ok, view, _} = live(conn, "/calls")
+      assert has_element?(view, "#voicemail-inbox")
+      render_hook(view, "voice_call", %{id: to_string(b.id)})
+      call = Calls.pending_ring(b)
+      assert call.caller_id == a.id
+      assert_redirect(view, "/call/#{call.public_id}?return_to=%2Fcalls")
+      assert {:ok, again} = Calls.start_call(a, b.id)
+      assert again.id == call.id
+    end
+
+    test "an open inbox cannot ring a removed friend", %{conn: conn, a: a, b: b} do
+      {:ok, view, _} = live(conn, "/calls")
+      assert has_element?(view, "#voicemail-inbox")
+      assert {:ok, _} = Social.remove_friend(a, b.id)
+      render_hook(view, "voice_call", %{id: to_string(b.id)})
+      refute Calls.pending_ring(b)
+    end
+  end
+
   test "a late answer settles once, removes the ring and opens only the caller's recording stage",
        %{a: a, b: b, conn: conn} do
     {:ok, c} = Calls.start_call(a, b.id)
@@ -144,6 +176,59 @@ defmodule VeejrWeb.AnsweringMachineTest do
     assert {:ok, %{available: true}} = Machine.offer(scope, call.public_id)
     Repo.delete_all(Social.Friendship)
     assert {:ok, %{available: false}} = Machine.offer(scope, call.public_id)
+  end
+
+  test "private greetings require complete grants, a live offer and the current friendship", %{
+    a: a,
+    b: b,
+    conn: conn
+  } do
+    alias Veejr.Calls.Greetings
+    Application.put_env(:veejr, :personal_greetings, true)
+    on_exit(fn -> Application.delete_env(:veejr, :personal_greetings) end)
+    scope = user_scope_fixture(a)
+    path = "/voice/me/answering-machine/greetings"
+
+    assert %{"revision" => 0, "current" => nil, "friends" => [friend]} =
+             json_response(get(conn, path <> "/current"), 200)
+
+    v = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+
+    grant = %{
+      "ciphertext" => Base.encode64(:crypto.strong_rand_bytes(80)),
+      "nonce" => Base.encode64(:crypto.strong_rand_bytes(24))
+    }
+
+    stage = %{
+      "owner_key" => a.public_key,
+      "version" => v,
+      "revision" => 0,
+      "audio_b64" => Base.encode64(:crypto.strong_rand_bytes(80)),
+      "grant" => grant
+    }
+
+    assert {:ok, :ok} = Greetings.save(scope, :stage, stage)
+    assert {:error, :conflict} = Greetings.save(scope, :activate, stage)
+    grants = %{"version" => v, "grants" => [Map.merge(grant, friend)]}
+    assert {:ok, :ok} = Greetings.save(scope, :grants, grants)
+    assert {:ok, :ok} = Greetings.save(scope, :grants, grants)
+    assert {:ok, :ok} = Greetings.save(scope, :activate, stage)
+    assert %{current: %{version: ^v}, refresh: false} = Greetings.current(scope)
+    assert %{version: ^v, grant: %{ciphertext: ciphertext}} = Greetings.export_copy(scope)
+    assert ciphertext == stage["grant"]["ciphertext"]
+    assert is_nil(Greetings.export_copy(user_scope_fixture(b)))
+    assert {:ok, call} = Calls.start_call(b, a.id)
+    refute Machine.greeting(user_scope_fixture(b), call.public_id)
+    assert {:ok, _} = Calls.decline_call(a, call.public_id, "busy")
+    assert %{grant: ^grant} = Machine.greeting(user_scope_fixture(b), call.public_id)
+    refute Machine.greeting(scope, call.public_id)
+    assert {:error, :conflict} = Greetings.save(scope, :reset, %{"revision" => 0})
+    Repo.delete_all(Social.Friendship)
+    assert %{refresh: true} = Greetings.current(scope)
+    refute Machine.greeting(user_scope_fixture(b), call.public_id)
+    assert {:ok, :ok} = Greetings.save(scope, :reset, %{"revision" => 1})
+    assert %{current: nil, revision: 2} = Greetings.current(scope)
+    assert [[0]] = Repo.query!("SELECT count(*) FROM greeting_versions").rows
   end
 
   test "owner settings are editable on Calls", %{conn: conn, a: a} do

@@ -55,6 +55,49 @@ defmodule VeejrWeb.CallsLive do
             phx-disable-with="Saving…"
           >Save settings</button>
         </.form>
+
+        <div
+          :if={Veejr.Calls.Greetings.enabled?() or Machine.inbox?()}
+          id="voice-library"
+          phx-hook="VoiceLibrary"
+          phx-update="ignore"
+          data-user-id={@current_scope.user.id}
+          data-host={Veejr.instance_authority()}
+          data-me={"@" <> Social.Address.full(@current_scope.user)}
+          data-greeting={~p"/audio/answering-machine.mp3"}
+          data-enc={@current_scope.user.enc_secret_key}
+          data-salt={@current_scope.user.key_salt}
+          data-nonce={@current_scope.user.key_nonce}
+          data-contacts={
+            Jason.encode!(
+              Enum.map(
+                @friends,
+                &%{id: &1.id, handle: Social.Address.handle(&1), display_name: &1.display_name}
+              )
+            )
+          }
+        >
+          <div class="hidden mt-5" data-unlock>
+            <.input
+              id="voice-passphrase"
+              type="password"
+              name="unlock"
+              value=""
+              label="Encryption passphrase"
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-content"
+              id="unlock-voice"
+            >Unlock voicemail</button>
+            <p role="status"></p>
+          </div>
+
+          <div :if={Veejr.Calls.Greetings.enabled?()} id="personal-greeting" class="vm-library"></div>
+
+          <div :if={Machine.inbox?()} id="voicemail-inbox" class="vm-library"></div>
+        </div>
       </section>
 
       <section class="overflow-hidden rounded-[32px] border border-base-300 bg-base-100 shadow-sm">
@@ -371,6 +414,16 @@ defmodule VeejrWeb.CallsLive do
   end
 
   @impl true
+  def handle_event("voice_call", %{"id" => id}, socket) do
+    with true <- Machine.inbox?(),
+         {:ok, call} <- Calls.start_call(socket.assigns.current_scope.user, parse_id(id)) do
+      {:noreply,
+       push_navigate(socket, to: ~p"/call/#{call.public_id}?#{[return_to: ~p"/calls"]}")}
+    else
+      _ -> {:noreply, put_flash(socket, :error, "This contact is unavailable.")}
+    end
+  end
+
   def handle_event("save_machine", _, %{assigns: %{machine_form: nil}} = socket),
     do: {:noreply, socket}
 

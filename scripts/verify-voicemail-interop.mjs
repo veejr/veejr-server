@@ -22,7 +22,9 @@ const hook = registerHooks({
 })
 const phoenix = await import(esmRoot + "crypto.js")
 const phoenixMarker = await import(esmRoot + "voicemail.js")
+const phoenixVoice = await import(esmRoot + "voice-tools.js")
 hook.deregister()
+const centralVoice = await import(url(centralRoot, "web/src/voice-tools.js"))
 const centralMarker = await import(url(centralRoot, "web/src/voicemail.js"))
 
 function syntheticAudio() {
@@ -43,6 +45,28 @@ for (const [src,dest,sender,recipient,origin,to,direction] of [
   [phoenix,central,a,b,"https://home.example","@alice@central.example","Phoenix to Central"],
   [central,phoenix,b,a,"https://central.example","@bob@home.example","Central to Phoenix"],
 ]) {
+  const [writer, reader] = src === phoenix ? [phoenixVoice, centralVoice] : [centralVoice, phoenixVoice]
+  const owner = "@owner@" + new URL(origin).host
+  const friends = Array.from({length: 26}, (_, i) => ({
+    id: String(i + 1), public_key: i ? third.publicKey : recipient.publicKey, handle: i ? "@friend" + i + "@home.example" : to,
+  }))
+  const requests = []
+  await writer.publish({
+    box: src, me: owner, secret: () => sender.secretKey,
+    request: async (method, path, body) => requests.push({method,path,body}),
+  }, {owner, owner_key: sender.publicKey, revision: 3, friends},
+  {file: new Blob([bytes], {type: "audio/wav"}), durationMs: 2000})
+  assert.deepEqual(requests.map(r => r.method), ["POST","PUT","PUT","POST"])
+  assert.deepEqual(requests.slice(1,3).map(r => r.body.grants.length), [25,1])
+  const stage = requests[0].body
+  const packet = {...stage, grant: requests[1].body.grants[0]}
+  const open = (p, handle=to, sk=recipient.secretKey) => reader.openGreeting(dest,p,owner,handle,sender.publicKey,sk)
+  assert.deepEqual(new Uint8Array(await open(packet).file.arrayBuffer()), bytes)
+  assert.equal(open(packet, owner), null)
+  assert.equal(open(packet, to, third.secretKey), null)
+  assert.equal(open({...packet,version:id()}), null)
+  assert.equal(open({...packet,audio_b64:src.toB64(randomBytes(bytes.length+16))}), null)
+  console.log("PASS | "+direction+" | private greeting, paged grants, wrong recipient, version and audio rejection")
   const {data,key,nonce}=src.encryptBlob(bytes)
   const payload={
     v:1,kind:"message",text:"",to:[to],sent_at:new Date().toISOString(),

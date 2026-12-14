@@ -29,6 +29,9 @@ defmodule VeejrWeb.CallLive do
           phx-update="ignore"
           data-user-id={@current_scope.user.id}
           data-call-id={@call.public_id}
+          data-personal={to_string(Veejr.Calls.Greetings.enabled?())}
+          data-host={Veejr.instance_authority()}
+          data-me={"@" <> Social.Address.full(@current_scope.user)}
           data-limit={Messaging.max_blob_size()}
           data-greeting={~p"/audio/answering-machine.mp3"}
           data-enc={@current_scope.user.enc_secret_key}

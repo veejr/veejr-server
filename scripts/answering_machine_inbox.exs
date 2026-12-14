@@ -3,7 +3,7 @@
 defmodule AnsweringMachineInbox do
   import Plug.Conn
 
-  @signed ~r{\A/api/federation/(?:am_invite|am_result|am_cancel|am_status|presence|notify|read_receipt|call_update|call_signal)\z}
+  @signed ~r{\A/api/federation/(?:am_invite|am_result|am_cancel|am_status|am_greeting|presence|notify|read_receipt|call_update|call_signal)\z}
   @reads ~r"\A/api/(?:instance|directory/phoenixuser|(?:envelopes|blobs)/[A-Za-z0-9_-]{16,100})\z"
 
   def run(host, runner) do

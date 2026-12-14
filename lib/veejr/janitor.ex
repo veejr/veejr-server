@@ -22,6 +22,7 @@ defmodule Veejr.Janitor do
   def handle_info(:sweep, state) do
     Veejr.Messaging.purge_abandoned_blobs()
     Veejr.Calls.sweep_stale_calls()
+    Veejr.Calls.Greetings.sweep()
     schedule_sweep()
     {:noreply, state}
   end

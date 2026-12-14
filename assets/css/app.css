@@ -4106,6 +4106,24 @@ select :is(option, optgroup) {
 }
 
 /* Private post-call recorder */
+
+.vm-library { margin-block:1.25rem; padding:1rem; border:1px solid color-mix(in srgb,currentColor 16%,transparent); border-radius:1.25rem; overflow-wrap:anywhere; }
+.vm-library h3 { font-size:1.18rem; font-weight:650; letter-spacing:-.02em; margin:0 0 .4rem; }
+.vm-library audio { display:block; width:100%; max-width:32rem; margin-block:1rem; }
+.vm-library .vm-actions { margin-top:.75rem; gap:.45rem; }
+.vm-library .vm-status, .vm-library small { color:inherit; font-size:.9rem; margin-block:.65rem; opacity:.84; }
+.vm-library button { min-height:44px; padding:.6rem .95rem; border-radius:.9rem; cursor:pointer; font-size:.92rem; font-weight:600; color:inherit; background:color-mix(in srgb,currentColor 9%,transparent); transition:filter .15s,background .15s; }
+.vm-library button:hover { background:color-mix(in srgb,currentColor 16%,transparent); }
+.vm-library button[aria-pressed=true], .vm-library .vm-main, .vm-entry button:first-child { color:#ecfff9; background:#12665c; }
+.vm-library button:focus-visible { outline:3px solid #2da493; outline-offset:3px; }
+.vm-library button:disabled { opacity:.65; cursor:progress; }
+.vm-library .vm-unheard { font-size:.95rem; font-weight:650; margin:.75rem 0; }
+.vm-library .vm-actions input { min-width:0; flex:1 1 10rem; padding:.55rem .75rem; border-radius:.75rem; border:1px solid color-mix(in srgb,currentColor 32%,transparent); background:transparent; color:inherit; }
+.vm-library .vm-actions input:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.vm-entry { border-top:1px solid color-mix(in srgb,currentColor 16%,transparent); padding-block:1rem; }
+.vm-entry p { font-size:.85rem; margin:.25rem 0; }
+.vm-library [hidden] { display:none; }
+
 .vm-panel { width:min(100%,32rem); margin:clamp(1rem,6vh,4rem) auto; border-radius:1.75rem; background:#123437; color:#f5fbfb; padding:clamp(1.25rem,5vw,2.25rem); box-shadow:0 16px 54px #102f3826; overflow-wrap:anywhere; }
 .vm-panel h2 { font-size:1.65rem; line-height:1.22; font-weight:650; letter-spacing:-.03em; margin:.4rem 0; color:inherit; }
 .vm-panel .vm-label { color:#8cedd2; font-size:.75rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }

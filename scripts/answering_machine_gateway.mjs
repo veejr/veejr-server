@@ -9,7 +9,7 @@ const expected = process.env.AM_GATE_HASH
 assert.match(peer, /^veejr-am-stage-[a-f0-9]{8}\.[a-z0-9-]+\.workers\.dev$/)
 assert.match(expected, /^[0-9a-f]{64}$/)
 const reads = /^\/api\/(instance|directory\/phoenixuser|(?:envelopes|blobs)\/[a-zA-Z0-9_-]{16,100})$/
-const writes = /^\/api\/federation\/(am_invite|am_result|am_cancel|am_status|presence|notify|read_receipt|call_update|call_signal)$/
+const writes = /^\/api\/federation\/(am_invite|am_result|am_cancel|am_status|am_greeting|presence|notify|read_receipt|call_update|call_signal)$/
 
 function permitted(method, path, headers) {
   const credential = headers["x-am-gate"]

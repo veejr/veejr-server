@@ -24,7 +24,7 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/veejr"
 import topbar from "../vendor/topbar"
-import {Voicemail} from "./veejr/hooks/voicemail.js"
+import {Voicemail, VoiceLibrary} from "./veejr/hooks/voicemail.js"
 import veejrHooks from "./veejr/hooks.js"
 import {
   CallSession,
@@ -43,7 +43,7 @@ installCallExitGuard()
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ...veejrHooks, Voicemail, CallSession, YouTubeWatch, WatchVoice},
+  hooks: {...colocatedHooks, ...veejrHooks, Voicemail, VoiceLibrary, CallSession, YouTubeWatch, WatchVoice},
 })
 
 let connectionStatusTimer

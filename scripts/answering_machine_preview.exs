@@ -50,6 +50,8 @@ end)
 
 Application.put_env(:veejr, :allow_loopback_federation, is_nil(direct))
 Application.put_env(:veejr, :answering_machine, true)
+Application.put_env(:veejr, :voicemail_inbox, System.get_env("AM_INBOX") == "1")
+Application.put_env(:veejr, :personal_greetings, System.get_env("AM_GREETINGS") == "1")
 Application.put_env(:veejr, :outbox_tick_ms, 1000)
 Application.put_env(:veejr, :janitor_interval_ms, 60_000)
 Application.put_env(:veejr, :call_grace_ms, 25_000)
