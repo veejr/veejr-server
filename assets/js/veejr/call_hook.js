@@ -276,6 +276,11 @@ export const CallSession = {
     this.localVideo = this.el.querySelector("[data-role=local-video]")
     this.remoteShareStatus = this.el.querySelector("[data-role=remote-share-status]")
     this.setupVideo = this.el.querySelector("[data-role=setup-video]")
+    // LiveView calls play() on autoplay videos as it inserts them. A ring
+    // can end before any stream exists, leaving that promise rejected.
+    // Configure the previews here, like the remote video in createTile.
+    if (this.localVideo) this.localVideo.autoplay = true
+    if (this.setupVideo) this.setupVideo.autoplay = true
     this.setupEl = this.el.querySelector("[data-role=device-setup]")
     this.statusEl = this.el.querySelector("[data-role=call-status]")
     this.titleEl = this.el.querySelector("[data-role=call-title]")
@@ -336,7 +341,7 @@ export const CallSession = {
   },
 
   beginSecureSession() {
-    if (this.secureSessionStarted || !this.mySecret) return
+    if (this.callDisposed || this.secureSessionStarted || !this.mySecret) return
     this.secureSessionStarted = true
     this.el.querySelector("[data-role=call-key-unlock]")?.classList.add("hidden")
     this.showInitialDeviceSetup()
@@ -391,6 +396,7 @@ export const CallSession = {
           this.el.dataset.keyNonce,
         )
 
+        if (this.callDisposed) return
         if (!secretKey) {
           if (error) {
             error.textContent = "Wrong passphrase."
@@ -768,6 +774,7 @@ export const CallSession = {
   },
 
   destroyed() {
+    this.callDisposed = true
     deactivateCallExitGuard(this.el.dataset.callId)
     if (this.isGuest) forgetSecretKey(this.el.dataset.userId)
     this.clearRecoveryTimers()
@@ -804,12 +811,14 @@ export const CallSession = {
         video: CAMERA_CONSTRAINTS,
       })
     } catch {
+      if (this.callDisposed) return false
       try {
         this.localStream = await navigator.mediaDevices.getUserMedia({
           audio: MICROPHONE_CONSTRAINTS,
         })
         this.showError("No camera available — continuing with audio only.")
       } catch {
+        if (this.callDisposed) return false
         try {
           this.localStream = await navigator.mediaDevices.getUserMedia({
             video: CAMERA_CONSTRAINTS,
@@ -822,6 +831,12 @@ export const CallSession = {
       }
     }
 
+    // A Busy/timeout can replace the call UI while permission is pending.
+    if (this.callDisposed) {
+      this.localStream.getTracks().forEach(track => track.stop())
+      this.localStream = null
+      return false
+    }
     this.setTrackContentHints(this.localStream)
 
     if (this.localVideo && this.localStream.getVideoTracks().length > 0) {
@@ -1064,6 +1079,7 @@ export const CallSession = {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia(constraints)
+      if (this.callDisposed) return stream.getTracks().forEach(track => track.stop())
       const newTrack = stream.getTracks().find((track) => track.kind === kind)
       const oldTrack = this.localStream.getTracks().find((track) => track.kind === kind)
       if (!newTrack) throw new Error(`The selected ${kind} device did not provide a track.`)
@@ -2482,7 +2498,7 @@ export function installRingBanner() {
     card.append(icon, title, label, actions)
     banner.appendChild(card)
     document.body.appendChild(banner)
-    setTimeout(() => banner.remove(), 60_000)
+    setTimeout(dismissRing, detail.expires_at ? Math.max(0,detail.expires_at*1000-Date.now()) : 60_000)
 
     if ("Notification" in window && Notification.permission === "granted") {
       const notification = new Notification("veejr", {

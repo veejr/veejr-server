@@ -293,7 +293,21 @@ defmodule VeejrWeb.NativeCallChannel do
   defp finish(socket, call_id, reason) do
     cond do
       call_id == socket.assigns.active_call ->
-        push(socket, "ended", %{call_id: call_id, reason: reason})
+        payload = %{call_id: call_id, reason: reason}
+
+        payload =
+          case Calls.get_call(socket.assigns.user, call_id) do
+            {:ok, %Call{caller_id: uid, offer_until: n, cancel_requested: false}}
+            when uid == socket.assigns.user.id and is_integer(n) ->
+              if Calls.Machine.enabled?() and n > Calls.Machine.now(),
+                do: Map.put(payload, :answering_machine, %{v: 1, offer_until: n}),
+                else: payload
+
+            _ ->
+              payload
+          end
+
+        push(socket, "ended", payload)
         deactivate(socket, call_id)
 
       MapSet.member?(socket.assigns.watched, call_id) ->
@@ -343,6 +357,8 @@ defmodule VeejrWeb.NativeCallChannel do
       public_key: user.public_key
     }
   end
+
+  defp ring_expiry(%Call{ring_deadline: n}) when is_integer(n), do: DateTime.from_unix!(n)
 
   defp ring_expiry(%Call{inserted_at: inserted_at}),
     do: DateTime.add(inserted_at, Calls.ring_timeout_seconds())

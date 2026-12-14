@@ -70,6 +70,7 @@ async function deliver(record, secret, myKey) {
   }
   await post("/outbox/messages", draft.batch)
   await remove(record.id)
+  window.dispatchEvent(new CustomEvent("veejr:outbox-sent", {detail: record.id}))
 }
 
 export const OfflineOutbox = {
@@ -85,6 +86,7 @@ export const OfflineOutbox = {
       if (event.target.closest("[data-retry]")) await this.flush()
     }
     window.addEventListener("online", this.onOnline)
+    window.addEventListener("veejr:flush-outbox", this.onOnline)
     window.addEventListener("veejr:connection-state", this.onOnline)
     window.addEventListener("veejr:outbox-change", this.onChange)
     this.el.addEventListener("click", this.onClick)
@@ -95,6 +97,7 @@ export const OfflineOutbox = {
     this.disposed = true
     clearInterval(this.timer)
     window.removeEventListener("online", this.onOnline)
+    window.removeEventListener("veejr:flush-outbox", this.onOnline)
     window.removeEventListener("veejr:connection-state", this.onOnline)
     window.removeEventListener("veejr:outbox-change", this.onChange)
     this.el.removeEventListener("click", this.onClick)

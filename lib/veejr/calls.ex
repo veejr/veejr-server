@@ -21,7 +21,7 @@ defmodule Veejr.Calls do
   require Logger
 
   alias Veejr.Accounts.User
-  alias Veejr.Calls.{Call, CallParticipant, Notifier, ScheduledCall}
+  alias Veejr.Calls.{Call, CallParticipant, Machine, Notifier, ScheduledCall}
   alias Veejr.GuestConferences
   alias Veejr.GuestConferences.GuestCall
   alias Veejr.GuestConferences.GuestConference
@@ -66,7 +66,7 @@ defmodule Veejr.Calls do
         {:error, :not_a_friend}
 
       true ->
-        case active_call_between(caller.id, callee.id) do
+        case active_call_between(caller.id, callee.id) |> settle_due() do
           %Call{} = call ->
             {:ok, preload_call(call)}
 
@@ -76,10 +76,33 @@ defmodule Veejr.Calls do
     end
   end
 
+  defp settle_due(%Call{ring_mode: m, state: "ringing"} = c) when m in ["local", "owner"] do
+    if Machine.expiry(c) <= Machine.now() do
+      case Machine.resolve(c, "timeout") do
+        {:ok, %{state: "accepted"} = joined} -> joined
+        _ -> nil
+      end
+    else
+      c
+    end
+  end
+
+  defp settle_due(c), do: c
+
   defp create_and_deliver_call(caller, callee) do
+    case Machine.mode(callee) do
+      :blocked -> {:error, :callee_unreachable}
+      mode -> create_and_deliver_call(caller, callee, mode)
+    end
+  end
+
+  defp create_and_deliver_call(caller, callee, mode) do
     call =
       Repo.insert!(%Call{
         public_id: random_id(),
+        ring_mode: mode,
+        ring_deadline: if(mode == "local", do: Machine.deadline(callee)),
+        sync_at: if(mode == "mirror", do: Machine.now() + 10),
         caller_id: caller.id,
         callee_id: callee.id,
         state: "ringing"
@@ -92,22 +115,37 @@ defmodule Veejr.Calls do
 
     call = %{call | caller: caller, callee: callee}
 
-    if is_nil(callee.host) do
-      ring_local(call, callee)
-      {:ok, call}
-    else
-      case Veejr.Federation.deliver_call_invite(call, caller, callee) do
-        :ok ->
-          {:ok, call}
+    cond do
+      mode == "mirror" ->
+        case Machine.invite(call) do
+          {:ok, updated} ->
+            {:ok, updated}
 
-        {:error, reason} ->
-          Logger.warning(
-            "calls: invite to #{callee.username}@#{callee.host} failed: #{inspect(reason)}"
-          )
+          _ ->
+            Repo.update_all(from(c in Call, where: c.id == ^call.id and c.state == "ringing"),
+              set: [cancel_requested: true, sync_at: Machine.now()]
+            )
 
-          set_state(call, "failed")
-          {:error, :callee_unreachable}
-      end
+            {:error, :callee_unreachable}
+        end
+
+      is_nil(callee.host) ->
+        ring_local(call, callee)
+        {:ok, call}
+
+      true ->
+        case Veejr.Federation.deliver_call_invite(call, caller, callee) do
+          :ok ->
+            {:ok, call}
+
+          {:error, reason} ->
+            Logger.warning(
+              "calls: invite to #{callee.username}@#{callee.host} failed: #{inspect(reason)}"
+            )
+
+            set_state(call, "failed")
+            {:error, :callee_unreachable}
+        end
     end
   end
 
@@ -170,7 +208,8 @@ defmodule Veejr.Calls do
       type: "call_ring",
       call_id: call.public_id,
       caller: Social.Address.handle(call.caller),
-      expires_at: DateTime.to_unix(DateTime.add(now(), @ring_timeout_seconds))
+      expires_at:
+        call.ring_deadline || DateTime.to_unix(DateTime.add(now(), @ring_timeout_seconds))
     })
   end
 
@@ -216,11 +255,14 @@ defmodule Veejr.Calls do
   already-accepted call is rung the same way the first invitee was.
   """
   def pending_ring(%User{id: user_id}) do
+    t = Machine.now()
+
     from(c in Call,
       join: p in CallParticipant,
       on: p.call_id == c.id,
       where:
-        p.user_id == ^user_id and p.state == "ringing" and c.state in ["ringing", "accepted"],
+        p.user_id == ^user_id and p.state == "ringing" and c.state in ["ringing", "accepted"] and
+          (c.state == "accepted" or is_nil(c.ring_deadline) or c.ring_deadline > ^t),
       order_by: [desc: c.inserted_at],
       limit: 1,
       preload: [:caller, :callee]
@@ -267,7 +309,7 @@ defmodule Veejr.Calls do
         call.state not in ["ringing", "accepted"] ->
           {:error, {:bad_state, call.state}}
 
-        not is_nil(invitee.host) ->
+        not is_nil(invitee.host) or not is_nil(call.callee.host) ->
           {:error, :remote_participant}
 
         invitee.id == caller.id ->
@@ -286,11 +328,35 @@ defmodule Veejr.Calls do
           {:error, :call_full}
 
         true ->
-          put_participant(call, invitee.id, role: "invitee", state: "ringing")
-          call = preload_call(call)
-          ring_local(call, invitee)
-          broadcast(call, {:call_participants_changed, call.public_id})
-          {:ok, call}
+          result =
+            Repo.transaction(
+              fn ->
+                current = Repo.get!(Call, call.id)
+
+                if current.state not in ["ringing", "accepted"] or
+                     (current.state == "ringing" and Machine.expiry(current) <= Machine.now()),
+                   do: Repo.rollback(:ended)
+
+                if length(active_participants(current)) >= max_participants(),
+                  do: Repo.rollback(:call_full)
+
+                current =
+                  current
+                  |> Ecto.Changeset.change(ring_mode: nil, ring_deadline: nil)
+                  |> Repo.update!()
+
+                put_participant(current, invitee.id, role: "invitee", state: "ringing")
+                current
+              end,
+              mode: :immediate
+            )
+
+          with {:ok, updated} <- result do
+            call = preload_call(updated)
+            ring_local(call, invitee)
+            broadcast(call, {:call_participants_changed, call.public_id})
+            {:ok, call}
+          end
       end
     else
       {:ok, %Call{}} -> {:error, :not_caller}
@@ -678,6 +744,23 @@ defmodule Veejr.Calls do
   negotiation — the caller never sends an offer into the void.
   """
   def join_call(%User{id: user_id} = user, public_id) do
+    case get_call(user, public_id) do
+      {:ok, %Call{state: "ringing", ring_mode: m, callee_id: ^user_id} = c}
+      when m in ["local", "owner"] ->
+        case Machine.resolve(c, "accepted") do
+          {:ok, %{state: "accepted"}} = ok -> ok
+          _ -> {:error, {:bad_state, "ended"}}
+        end
+
+      {:ok, %Call{state: s}} when s not in ["ringing", "accepted"] ->
+        {:error, {:bad_state, s}}
+
+      _ ->
+        join_participant(user, public_id)
+    end
+  end
+
+  defp join_participant(%User{id: user_id} = user, public_id) do
     with {:ok, %Call{} = call} <- get_call(user, public_id),
          %CallParticipant{state: "ringing"} <- participant(call, user_id) do
       put_participant(call, user_id, state: "joined", joined_at: now())
@@ -746,6 +829,20 @@ defmodule Veejr.Calls do
   @doc "Declines a ringing call and optionally sends the caller the non-content busy outcome."
   def decline_call(%User{id: user_id} = user, public_id, reason)
       when reason in ["declined", "busy"] do
+    case get_call(user, public_id) do
+      {:ok, %Call{state: "ringing", ring_mode: m, callee_id: ^user_id} = c}
+      when m in ["local", "owner"] ->
+        Machine.resolve(c, reason)
+
+      {:ok, %Call{state: s}} when s not in ["ringing", "accepted"] ->
+        {:error, :not_ringing}
+
+      _ ->
+        decline_participant(user, public_id, reason)
+    end
+  end
+
+  defp decline_participant(%User{id: user_id} = user, public_id, reason) do
     with {:ok, %Call{} = call} <- get_call(user, public_id),
          %CallParticipant{state: "ringing"} <- participant(call, user_id) do
       put_participant(call, user_id, state: reason_state(reason), left_at: now())
@@ -800,6 +897,27 @@ defmodule Veejr.Calls do
 
   @doc "Cancels an unanswered invitation from its caller side."
   def cancel_call(%User{id: user_id} = user, public_id) do
+    case get_call(user, public_id) do
+      {:ok, %Call{state: "ringing", ring_mode: m, caller_id: ^user_id} = c}
+      when m in ["local", "mirror"] ->
+        case Machine.cancel(c) do
+          {:ok, %Call{state: "accepted"} = joined} ->
+            end_call(user, public_id)
+            {:ok, joined}
+
+          {:error, :unavailable} ->
+            {:ok, c}
+
+          other ->
+            other
+        end
+
+      _ ->
+        cancel_legacy(user, public_id)
+    end
+  end
+
+  defp cancel_legacy(%User{id: user_id} = user, public_id) do
     with {:ok, %Call{caller_id: ^user_id, state: "ringing"} = call} <-
            get_call(user, public_id) do
       call = set_state(call, "cancelled")
@@ -834,22 +952,34 @@ defmodule Veejr.Calls do
   """
   def end_call(%User{id: user_id} = user, public_id) do
     with {:ok, %Call{} = call} <- get_call(user, public_id) do
-      if call.state in ["ringing", "accepted"] do
-        put_participant(call, user_id, state: "left", left_at: now())
+      cond do
+        call.state == "ringing" and call.ring_mode in ["local", "mirror"] and
+            call.caller_id == user_id ->
+          cancel_call(user, public_id)
 
-        relay_to_remote_peer(call, user, fn authority ->
-          Veejr.Federation.deliver_call_update(authority, call, "ended")
-        end)
+        call.state == "ringing" and call.ring_mode in ["local", "owner"] and
+            call.callee_id == user_id ->
+          decline_call(user, public_id)
 
-        case settle(call, "left") do
-          %Call{state: state} when state in ["ringing", "accepted"] ->
-            # Others are still talking; tell them who left so their meshes
-            # can drop that peer connection.
-            broadcast(call, {:call_participant_left, call.public_id, user_id})
+        call.state in ["ringing", "accepted"] ->
+          put_participant(call, user_id, state: "left", left_at: now())
 
-          _ended ->
-            :ok
-        end
+          relay_to_remote_peer(call, user, fn authority ->
+            Veejr.Federation.deliver_call_update(authority, call, "ended")
+          end)
+
+          case settle(call, "left") do
+            %Call{state: state} when state in ["ringing", "accepted"] ->
+              # Others are still talking; tell them who left so their meshes
+              # can drop that peer connection.
+              broadcast(call, {:call_participant_left, call.public_id, user_id})
+
+            _ended ->
+              :ok
+          end
+
+        true ->
+          :ok
       end
 
       :ok
@@ -978,45 +1108,82 @@ defmodule Veejr.Calls do
   ## Federation (inbound, authorities already verified by FederationAuth)
 
   @doc "Creates the mirror row for an invite from a verified peer and rings the callee."
-  def receive_remote_invite(%User{} = remote_caller, %User{host: nil} = local_callee, public_id)
+  def receive_remote_invite(
+        %User{} = remote_caller,
+        %User{host: nil} = local_callee,
+        public_id,
+        mode \\ nil
+      )
       when is_binary(public_id) do
     cond do
       not Social.friends?(remote_caller.id, local_callee.id) ->
         {:error, :not_friends}
 
-      Repo.get_by(Call, public_id: public_id) ->
-        {:ok, :duplicate}
+      mode == "owner" and not is_nil(local_callee.suspended_at) ->
+        {:error, :unknown_recipient}
 
       byte_size(public_id) > 100 ->
         {:error, :bad_request}
 
       true ->
-        call =
-          Repo.insert!(%Call{
-            public_id: public_id,
-            caller_id: remote_caller.id,
-            callee_id: local_callee.id,
-            state: "ringing"
-          })
+        result =
+          Repo.transaction(
+            fn ->
+              if Repo.get_by(Call, public_id: public_id), do: Repo.rollback(:duplicate)
 
-        # The mirror row gets participants too, so authorisation and peer
-        # lookup work the same way on both sides. Federated calls stay 1:1 —
-        # add_participant/3 refuses remote users.
-        put_participant(call, remote_caller.id, role: "caller", state: "joined", joined_at: now())
-        put_participant(call, local_callee.id, role: "invitee", state: "ringing")
+              if mode == "owner" and
+                   Machine.cancelled_before_invite?(remote_caller.host, public_id),
+                 do: Repo.rollback(:conflict)
 
-        ring_local(%{call | caller: remote_caller, callee: local_callee}, local_callee)
-        {:ok, :created}
+              call =
+                Repo.insert!(%Call{
+                  public_id: public_id,
+                  caller_id: remote_caller.id,
+                  ring_mode: mode,
+                  ring_deadline: if(mode == "owner", do: Machine.deadline(local_callee)),
+                  callee_id: local_callee.id,
+                  state: "ringing"
+                })
+
+              # The mirror row gets participants too, so authorisation and peer
+              # lookup work the same way on both sides. Federated calls stay 1:1 —
+              # add_participant/3 refuses remote users.
+              put_participant(call, remote_caller.id,
+                role: "caller",
+                state: "joined",
+                joined_at: now()
+              )
+
+              put_participant(call, local_callee.id, role: "invitee", state: "ringing")
+
+              call
+            end,
+            mode: :immediate
+          )
+
+        case result do
+          {:ok, call} ->
+            ring_local(%{call | caller: remote_caller, callee: local_callee}, local_callee)
+            {:ok, :created}
+
+          {:error, :duplicate} ->
+            {:ok, :duplicate}
+
+          other ->
+            other
+        end
     end
   end
 
   @doc "Applies a joined/declined/busy/ended/disconnected update relayed by the remote instance."
   def receive_remote_update(public_id, verified_authority, event)
       when event in ["joined", "declined", "busy", "cancelled", "ended", "disconnected"] do
-    with {:ok, call} <- remote_party_call(public_id, verified_authority) do
+    with {:ok, call} <- remote_party_call(public_id, verified_authority),
+         true <- (is_nil(call.ring_mode) or call.state != "ringing") || {:error, :bad_request} do
       case event do
         "joined" when call.state == "ringing" ->
           call = set_state(call, "accepted")
+          put_participant(call, call.callee_id, state: "joined", joined_at: now())
           broadcast(call, {:call_peer_joined, call.public_id})
 
         "joined" when call.state == "accepted" ->
@@ -1175,15 +1342,32 @@ defmodule Veejr.Calls do
 
   def guest_presence_id(%GuestConference{id: id}), do: {:guest, id}
 
+  @doc false
+  def publish_resolution(%Call{state: "accepted"} = call) do
+    broadcast(call, {:call_peer_joined, call.public_id, call.callee_id})
+    broadcast(call, {:call_participants_changed, call.public_id})
+    if is_nil(call.callee.host), do: clear_ring(call, call.callee_id)
+  end
+
+  def publish_resolution(call) do
+    if is_nil(call.callee.host), do: clear_ring(call, call.callee_id)
+    reason = if call.decision == "busy", do: "busy", else: call.state
+    broadcast(call, {:call_ended, call.public_id, reason})
+  end
+
   ## Maintenance
 
   @doc "Marks stale ringing calls missed and abandons ancient accepted calls."
   def sweep_stale_calls do
+    now = Machine.now()
+    Repo.delete_all(from t in "call_cancel_tombstones", where: t.expires_at <= ^now)
     ring_cutoff = DateTime.add(DateTime.utc_now(:second), -@ring_timeout_seconds, :second)
     active_cutoff = DateTime.add(DateTime.utc_now(:second), -24, :hour)
 
     {missed, _} =
-      from(c in Call, where: c.state == "ringing" and c.inserted_at < ^ring_cutoff)
+      from(c in Call,
+        where: c.state == "ringing" and is_nil(c.ring_mode) and c.inserted_at < ^ring_cutoff
+      )
       |> Repo.update_all(set: [state: "missed"])
 
     {ended, _} =

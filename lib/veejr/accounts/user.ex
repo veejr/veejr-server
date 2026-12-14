@@ -3,6 +3,10 @@ defmodule Veejr.Accounts.User do
   import Ecto.Changeset
 
   schema "users" do
+    field :machine_enabled, :boolean, default: true
+    field :machine_busy, :boolean, default: true
+    field :machine_seconds, :integer, default: 30
+    field :machine_revision, :integer, default: 0
     field :email, :string
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true

@@ -24,7 +24,8 @@ defmodule VeejrWeb do
   # this origin rather than a CDN so the Content-Security-Policy can keep
   # script-src and style-src pinned to 'self'.
   def static_paths,
-    do: ~w(assets fonts images videos vendor favicon.ico robots.txt sw.js manifest.webmanifest)
+    do:
+      ~w(assets audio fonts images videos vendor favicon.ico robots.txt sw.js manifest.webmanifest)
 
   def router do
     quote do

@@ -1,5 +1,7 @@
 # veejr client protocol v1
 
+The optional [answering machine extension](ANSWERING_MACHINE.md) is in development.
+
 Status: **Draft**  
 Intended audience: veejr server, web-client, and native-client implementers  
 API base path: `/api/v1`  

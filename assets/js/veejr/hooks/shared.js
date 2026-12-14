@@ -60,12 +60,12 @@ export async function encryptAndUpload(file, metadata = {}) {
     body: enc.data,
   })
   if (!resp.ok) throw new Error(`upload failed (${resp.status})`)
-  const {id} = await resp.json()
-  // `origin` records which instance holds the blob, so a recipient on a
-  // different instance knows where to fetch it from.
+  const {id, origin} = await resp.json()
+  // Browser aliases can differ from the sender's federation authority.
+  // Older homes return only the id and size.
   return {
     id,
-    origin: window.location.origin,
+    origin: origin || window.location.origin,
     key: enc.key,
     nonce: enc.nonce,
     name: metadata.name || file.name,
@@ -151,7 +151,8 @@ export function attachmentMime(att) {
   const mime = att.mime || ""
   const name = (att.name || "").toLowerCase()
   if (mime.startsWith("image/")) return mime
-  if (mime.startsWith("video/")) return mime
+  // Both WebM and MP4 can carry an audio-only recording.
+  if (mime.startsWith("audio/") || mime.startsWith("video/")) return mime
   if (name.endsWith(".mp4") || name.endsWith(".m4v")) return "video/mp4"
   if (name.endsWith(".webm")) return "video/webm"
   if (name.endsWith(".mov")) return "video/quicktime"

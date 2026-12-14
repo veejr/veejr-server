@@ -11,6 +11,7 @@ import {
   sealFor,
   openFrom,
 } from "../crypto.js"
+import {isVoicemail} from "../voicemail.js"
 import {appendLinkedText} from "../link_text.js"
 import {normalizeCard, renderCard} from "../cards.js"
 import {requestKeyUnlock} from "../key_unlock.js"
@@ -126,6 +127,11 @@ export const Decrypt = {
       }
     }
 
+    if (kind === "message" && isVoicemail(payload)) {
+      const label = document.createElement("strong")
+      label.textContent = "Voicemail · " + Math.ceil(payload.attachments[0].duration_ms/1000) + "s"
+      this.el.append(label)
+    }
     for (const att of payload.attachments || []) {
       const mime = attachmentMime(att)
 

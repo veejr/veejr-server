@@ -118,6 +118,12 @@ defmodule Veejr.Federation.Client do
   end
 
   defp req(authority) do
+    overrides =
+      case Application.get_env(:veejr, :federation_req_options, []) do
+        fun when is_function(fun, 1) -> fun.(authority)
+        opts -> opts
+      end
+
     options =
       [
         base_url: base_url(authority),
@@ -130,7 +136,7 @@ defmodule Veejr.Federation.Client do
         # calls always get the JSON API, never the HTML warning page. Harmless
         # for non-tunnel hosts.
         headers: [{"ngrok-skip-browser-warning", "true"}]
-      ] ++ Application.get_env(:veejr, :federation_req_options, [])
+      ] ++ overrides
 
     options |> Req.new() |> OutboundHTTP.protect(:federation)
   end

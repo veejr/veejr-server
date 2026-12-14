@@ -1,5 +1,7 @@
 # Calls and YouTube watch parties
 
+See [Answering machine](ANSWERING_MACHINE.md) for experimental one-to-one voicemail and ring timing.
+
 This guide describes the current browser conferencing features in Veejr. It
 covers member, scheduled, and no-account guest calls; recovery and privacy
 boundaries; watch parties; and the operator settings that affect connectivity.

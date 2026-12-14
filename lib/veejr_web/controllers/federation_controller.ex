@@ -30,6 +30,21 @@ defmodule VeejrWeb.FederationController do
   def account_move(conn, params),
     do: respond(conn, Federation.handle_account_move(params, conn.assigns.federation_peer))
 
+  for op <- ~w(invite status cancel result) do
+    def unquote(:"am_#{op}")(conn, params) do
+      case Veejr.Calls.Machine.handle(unquote(op), params, conn.assigns.federation_peer) do
+        {:ok, reply} ->
+          conn |> put_resp_header("cache-control", "no-store") |> json(Map.put(reply, :ok, true))
+
+        {:error, :conflict} ->
+          error(conn, :conflict, "conflicting decision")
+
+        result ->
+          respond(conn, result)
+      end
+    end
+  end
+
   def call_invite(conn, params),
     do: respond(conn, Federation.handle_call_invite(params, conn.assigns.federation_peer))
 
