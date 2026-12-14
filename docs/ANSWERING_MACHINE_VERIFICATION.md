@@ -76,6 +76,16 @@ The [acceptance plan](ANSWERING_MACHINE_PLAN.md#5-acceptance-and-verification) l
 | R08–R11 | Firefox, Safari, physical Android Chrome and iOS Safari, cross-codec playback, backgrounding, microphone interruptions, accessibility, quota and multi-tab retries, relay expiry and R2 cleanup. |
 | Release review | Review the decision table, privacy evidence and both implementations. Save production version identifiers before any future rollout. |
 
+## 1.2 direct HTTPS verification, 14 December 2026
+
+The same private pair ran with both switches enabled. Busy and timeout
+passed in both directions. Chrome and Edge verified the exact received
+audio, the decrease in the incoming unheard counter after playback,
+persistence across refresh, Sent, and a call back to the opposite home
+with repeated taps. The test database had zero pending retries. Disabling
+only greetings on Central preserved standard delivery, playback, the
+inbox and callbacks in both directions. Physical devices remain unverified.
+
 ## 1.1 direct HTTPS verification, 14 December 2026
 
 A fresh Worker, D1 through 0018, private R2, Durable Objects and a test Phoenix
