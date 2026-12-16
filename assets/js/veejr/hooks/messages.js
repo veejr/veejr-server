@@ -27,6 +27,7 @@ export const Decrypt = {
   },
 
   render() {
+    this.translation?.abort()
     const {userId, peerKey, ciphertext, nonce, kind} = this.el.dataset
     this.scheduleExpiry()
     if (this.expired) return
@@ -90,13 +91,27 @@ export const Decrypt = {
     // back to the plain text below.
     const card = kind === "message" ? normalizeCard(payload.card) : null
 
-    if (card && payload.text) {
-      this.el.appendChild(renderCard(document, card, payload.text))
-    } else if (payload.text) {
-      const p = document.createElement("p")
-      p.className = "whitespace-pre-wrap"
-      appendLinkedText(p, payload.text)
-      this.el.appendChild(p)
+    if (payload.text) {
+      const body = card ? renderCard(document, card, payload.text) : document.createElement("p")
+      if (!card) {
+        body.className = "whitespace-pre-wrap"
+        body.dir = "auto"
+        appendLinkedText(body, payload.text)
+      }
+      this.el.appendChild(body)
+
+      if (kind === "message" && typeof payload.text === "string" &&
+          this.el.closest('[data-message-mine="false"]')) {
+        const settings = this.el.closest("[data-translation-target]")?.dataset
+        if (settings) {
+          this.translation = new AbortController()
+          const {signal} = this.translation
+          const original = card ? body.querySelector(".msg-card-text") : body
+          import("../translation.js")
+            .then(({showTranslation}) => showTranslation(original, payload.text, settings, signal))
+            .catch(() => {}) // A missing optional chunk must leave the original readable.
+        }
+      }
     }
 
     if (Array.isArray(payload.to) && payload.to.length > 1) {
@@ -368,6 +383,7 @@ export const Decrypt = {
   expire() {
     if (this.expired) return
     this.expired = true
+    this.translation?.abort()
     this.cleanupMedia()
     this.el.veejrPayload = null
     this.el.textContent = ""
@@ -379,6 +395,7 @@ export const Decrypt = {
   },
 
   destroyed() {
+    this.translation?.abort()
     if (this.expiryTimer) clearTimeout(this.expiryTimer)
     this.cleanupMedia()
   },

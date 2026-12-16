@@ -9,6 +9,8 @@ config :veejr, :federation_req_options, plug: {Req.Test, Veejr.FederationStub}
 # Route release-update checks through Req.Test as well.
 config :veejr, :updates_req_options, plug: {Req.Test, Veejr.UpdatesStub}
 
+config :veejr, :translation_req_options, plug: {Req.Test, Veejr.TranslationStub}
+
 # The outbox never ticks (or reacts to kicks) on its own in tests;
 # process_due/0 is driven directly.
 config :veejr, :outbox_tick_ms, :never

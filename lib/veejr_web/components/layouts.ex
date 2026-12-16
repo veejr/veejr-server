@@ -349,7 +349,17 @@ defmodule VeejrWeb.Layouts do
         </div>
       </header>
 
-      <main class={["px-4 sm:px-6 lg:px-8", @main_padding_class, @main_class]}>
+      <main
+        class={["px-4 sm:px-6 lg:px-8", @main_padding_class, @main_class]}
+        data-translation-target={@current_scope && @current_scope.user.translation_target}
+        data-conversation-languages={
+          @current_scope && Enum.join(@current_scope.user.conversation_languages, ",")
+        }
+        data-supported-languages={
+          @current_scope && @current_scope.user.translation_target &&
+            Enum.join(Veejr.TranslationModels.codes(), ",")
+        }
+      >
         <div class={@container_class}>
           {render_slot(@inner_block)}
         </div>

@@ -210,6 +210,13 @@ defmodule Veejr.Accounts do
     |> Repo.update()
   end
 
+  @doc "Set the language for incoming translations and any other languages read as written."
+  def set_conversation_languages(%Scope{user: user}, target, known) when is_list(known) do
+    user
+    |> User.language_changeset(%{translation_target: target, conversation_languages: known})
+    |> Repo.update()
+  end
+
   @doc false
   def get_user_avatar_image(%User{id: user_id}) do
     Repo.one(from(a in UserAvatar, where: a.user_id == ^user_id, select: a.image))

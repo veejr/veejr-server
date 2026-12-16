@@ -1,0 +1,886 @@
+{
+  "bgen": {
+    "model": {
+      "file": "7f0b6e9a-fa0f-44db-b5f2-337d76a22d8c.bin",
+      "sha256": "71900847a98cf66bd1d05eaafc23a794c8c1285fb3f0e2ecd2849e6f81c79d53",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "dc0f48bb-af79-4b7b-96ee-048fea3d21e0.bin",
+      "sha256": "71e8d040a2f63705bec232cd186f32e9f9a78e7968216516c4535589f6a828f9",
+      "size": 6182512
+    },
+    "vocab": {
+      "file": "6471c3e7-0c49-4615-93f0-6d7c1482f895.spm",
+      "sha256": "24ce87ba39216714f222ca6a105f30b1863a7ef8b58c9fafdc7a66184e9813a5",
+      "size": 920621
+    }
+  },
+  "enbg": {
+    "model": {
+      "file": "23faa0b3-fa97-4e8a-a1db-28b8f2f48ea8.bin",
+      "sha256": "02715a7a81a610a37439d4f788a6f3efcc1ecb39618bc4184442a39378907dfe",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "793ae4c6-6689-40c6-ac76-dea8afac39b6.bin",
+      "sha256": "0f9b794b6f8a9c4b5b781fde49391852b398184b730f89a09428cf562e8bede6",
+      "size": 5607608
+    },
+    "vocab": {
+      "file": "394361e9-26df-46d9-b092-91952b70350b.spm",
+      "sha256": "b14e44beb653db924c826e1696bcfab23ca9fd3e479baf8bea67d0be77432192",
+      "size": 919745
+    }
+  },
+  "bnen": {
+    "model": {
+      "file": "6c82adc9-494b-4224-89c5-ef33c10ea569.bin",
+      "sha256": "14c1d9e92918e8d04cb0ed351ae386c3b5d5c62a6dc601d9515f4c7e6c2a3a56",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "884d5a04-b0ff-4dc0-ba3d-efc1c57d1765.bin",
+      "sha256": "aea901a6bd8722962551c0349b8570af684444028b62bbff465be9931e6e9800",
+      "size": 4793596
+    },
+    "vocab": {
+      "file": "06c324a2-85e3-40ac-a03c-77cdb486a19c.spm",
+      "sha256": "8a6a4de992ccd47bae4227ec6420866374137d6cc88ed6e8b2f16b36322a9d37",
+      "size": 981300
+    }
+  },
+  "enbn": {
+    "model": {
+      "file": "9a2075cf-632f-4ecb-80ab-3d35a0e400d3.bin",
+      "sha256": "b63c8d5f8fdc1fcb8bbb2d20c751faab94af67ee1822427665119c93a11f6596",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "e9b2433f-8399-4384-a6e6-6fd503486072.bin",
+      "sha256": "74ad4234a0a9cf57b21d99b34fefc14f7c731d7e76da7940eb0155c13a234b5e",
+      "size": 3207488
+    },
+    "vocab": {
+      "file": "63327f5f-9489-4757-a90a-a0f2b43f78e1.spm",
+      "sha256": "8895bebb290adc2a5ef46710d81be13d341883a8c6c233e0c060f968df0deef4",
+      "size": 981226
+    }
+  },
+  "csen": {
+    "model": {
+      "file": "a8898155-dae0-443b-9066-1b77c0ad6656.bin",
+      "sha256": "4ee5b7906f90ad2407232c077581a247b41ac3886d785be82c5d3657433106ae",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "c5a74df9-e6df-421e-8241-f9106239dbdd.bin",
+      "sha256": "4c302fa188e65ddc55d8191a632e08f66dde7a060cc93df55ef83f0629548385",
+      "size": 4839160
+    },
+    "vocab": {
+      "file": "52a0f5ad-c3ae-4ab7-b615-3785e71c4805.spm",
+      "sha256": "89c4f6f5cadbc72b25b30079fabf655b897a1bbeaf3eb8adf95d469e10ece265",
+      "size": 799978
+    }
+  },
+  "encs": {
+    "model": {
+      "file": "c8e32704-84e6-4fc5-9870-34b55e557f58.bin",
+      "sha256": "12ad256d589abf3ec351957c1749d7915c06a28debab0370b7a47a6b4bb19633",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "153fe7cc-4068-4ceb-8f50-e4283bf178bd.bin",
+      "sha256": "f34042e1446f1b892b2846eff4e96ef2554067d9f8af495036254a1f64a7c058",
+      "size": 3547520
+    },
+    "vocab": {
+      "file": "fbdce1e6-1431-4a23-bde9-c1f59a020669.spm",
+      "sha256": "3c894bbd9e75de0966ab9fe5a427178817216d1d07aa7fe27b9cb7dbb666d5ef",
+      "size": 800256
+    }
+  },
+  "daen": {
+    "model": {
+      "file": "80b27539-da6a-4e69-90b5-138975866a2d.bin",
+      "sha256": "2c1ace24220c905404bbb1de14bfeda8a391ef8d6c56f3b193a9d3e340d99b12",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "f5eb2acc-9170-4ad6-9251-019dc107692a.bin",
+      "sha256": "e5f50fba646e0d3cedf2957575aa84c3bdca6798ce32ccd63c956fc043d774a3",
+      "size": 4489412
+    },
+    "vocab": {
+      "file": "492756d4-6932-4465-9ebf-dd402fb2e487.spm",
+      "sha256": "b9392fcd9c53b802628d33a160f6eb52ca3d25a07ec9e015ab93b6bd5c7e8033",
+      "size": 796018
+    }
+  },
+  "enda": {
+    "model": {
+      "file": "b832f3bb-5961-4c78-93de-509b9c750abe.bin",
+      "sha256": "0157ed1162dd5a7a0fc6a3cc86014ec21cb47a8febf77164df24d8921270bb29",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "3ef0b3ec-7989-47b3-affb-7098159745a0.bin",
+      "sha256": "d183786cae59a5df06d5b00c58e3ec2a5791d302240a65540fc6a1da2b66eada",
+      "size": 3864788
+    },
+    "vocab": {
+      "file": "8dbcff2f-5e41-4163-adc5-5e5caea9b675.spm",
+      "sha256": "b06349522bf053e4a6f01efc4d1450e4fe35717a938a82831988c087229c9619",
+      "size": 795349
+    }
+  },
+  "deen": {
+    "model": {
+      "file": "8e3df11a-c2fc-422a-bc2d-ae234dab44c9.bin",
+      "sha256": "1980225d00dc5645491777accff5b3c9d20b92eff67a25135f1cf8fe2ed8fb8f",
+      "size": 17140837
+    },
+    "lex": {
+      "file": "e2f7beb4-b45d-49da-b83e-ff421ad1268c.bin",
+      "sha256": "2f7c0f7bbce97ae5b52454074a892ba7b7610fb98e3c5d341e4ca79f0850c4de",
+      "size": 5047568
+    },
+    "vocab": {
+      "file": "9fb51529-8473-4138-a9e0-0a588ab574f0.spm",
+      "sha256": "417668f2ed297970febafb5b079a9d5ebc4ed0b3550ac8386d67a90473a09bd7",
+      "size": 784269
+    }
+  },
+  "ende": {
+    "model": {
+      "file": "8a830d1c-e167-4238-8473-4065c65c02d2.bin",
+      "sha256": "b3e980d6602ab0bdfe8d9315cb5fc282a16bb1c8dccf38e70945c584551c4318",
+      "size": 17140835
+    },
+    "lex": {
+      "file": "db204e54-8565-4bba-aa52-1e857bcc68a5.bin",
+      "sha256": "f03eb8245042feb7a5800815b8d0dc215d7a60691632405b65c461d250cedbe6",
+      "size": 3943644
+    },
+    "vocab": {
+      "file": "a5117ec6-0b87-4ae1-9c2e-5151de59af1d.spm",
+      "sha256": "417668f2ed297970febafb5b079a9d5ebc4ed0b3550ac8386d67a90473a09bd7",
+      "size": 784269
+    }
+  },
+  "elen": {
+    "model": {
+      "file": "fe282f62-b7c1-4172-88d9-48cf666ba9a2.bin",
+      "sha256": "59bf496544b25de12c9c5cde2cfae9975fd55a50f5c3d4974335da8d6eb2cb91",
+      "size": 17140995
+    },
+    "lex": {
+      "file": "f0113abb-73c7-4c51-b409-79ccebc6d0af.bin",
+      "sha256": "be11aaabd9e63829bf3b050c17bb9e6f6b818e4ace9f0e4acac4e161d852b099",
+      "size": 4573592
+    },
+    "vocab": {
+      "file": "cb46f282-9c5b-48f2-beab-82e7eb621009.spm",
+      "sha256": "d1b19ddb554741b3f707cb29eafca21c6ef42d205cdeb8aa7cb4202f61cbf518",
+      "size": 929962
+    }
+  },
+  "enel": {
+    "model": {
+      "file": "26dead91-e46c-442c-85d0-a6fe13fad55a.bin",
+      "sha256": "724b358d399c6b23444de36d76e9e2630c7024c29d9e617323b820a11631535a",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "73568803-85e3-423a-8fb8-7f755a6ffed2.bin",
+      "sha256": "c2acd9241eb8a1e5b13a43efa5723628839d6e3b3dc7b93e2f20990a6ab81e24",
+      "size": 2856724
+    },
+    "vocab": {
+      "file": "79a76f88-a4c4-4b1d-b726-15c6a60bebcc.spm",
+      "sha256": "0ffc5569d7f400f03539c5fc3e28ff35f1d0381eba0ec866c44aef0c26f3ce5e",
+      "size": 896168
+    }
+  },
+  "esen": {
+    "model": {
+      "file": "9ee26e91-9b52-44ba-8d30-c0230dd587b2.bin",
+      "sha256": "4b6b7f451094aaa447d012658af158ffc708fc8842dde2f871a58404f5457fe0",
+      "size": 17140755
+    },
+    "lex": {
+      "file": "54c5d8e2-3900-4a31-860e-8a18f7d028b5.bin",
+      "sha256": "f11a2c23ef85ab1fee1c412b908d69bc20d66fd59faa8f7da5a5f0347eddf969",
+      "size": 3860888
+    },
+    "vocab": {
+      "file": "cab5e093-7b55-47ea-a247-9747cc0109e3.spm",
+      "sha256": "909b1eea1face0d7f90a474fe29a8c0fef8d104b6e41e65616f864c964ba8845",
+      "size": 825463
+    }
+  },
+  "enes": {
+    "model": {
+      "file": "50fbae09-5219-4393-ad75-28b23f44a17d.bin",
+      "sha256": "fa7460037a3163e03fe1d23602f964bff2331da6ee813637e092ddf37156ef53",
+      "size": 17140755
+    },
+    "lex": {
+      "file": "d2d8de5b-b41e-4eb0-b978-dd48725e3e77.bin",
+      "sha256": "3a113d713dec3cf1d12bba5b138ae616e28bba4bbc7fe7fd39ba145e26b86d7f",
+      "size": 3347104
+    },
+    "vocab": {
+      "file": "e9c774ba-69ff-4951-8783-895aeeb05439.spm",
+      "sha256": "909b1eea1face0d7f90a474fe29a8c0fef8d104b6e41e65616f864c964ba8845",
+      "size": 825463
+    }
+  },
+  "eten": {
+    "model": {
+      "file": "68967300-3d28-434b-885b-3ff4dfe5a2e3.bin",
+      "sha256": "aac98a2371e216ee2d4843cbe896c617f6687501e17225ac83482eba52fd0028",
+      "size": 17140754
+    },
+    "lex": {
+      "file": "0bbaec62-644a-4c86-a1ad-eeab59e8ee33.bin",
+      "sha256": "6992bedc590e60e610a28129c80746fe5f33144a4520e2c5508d87db14ca54f8",
+      "size": 3974944
+    },
+    "vocab": {
+      "file": "a2c21e02-2bbf-4a67-9cd0-748263eb74b3.spm",
+      "sha256": "e3b66bc141f6123cd40746e2fb9b8ee4f89cbf324ab27d6bbf3782e52f15fa2d",
+      "size": 828426
+    }
+  },
+  "enet": {
+    "model": {
+      "file": "f2bf6812-5286-479a-b157-3ac715ef2336.bin",
+      "sha256": "a28874a8b702a519a14dc71bcee726a5cb4b539eeaada2d06492f751469a1fd6",
+      "size": 17140754
+    },
+    "lex": {
+      "file": "0142f35c-cddd-4c25-bd66-4a78acd9d168.bin",
+      "sha256": "3d1b40ff43ebef82cf98d416a88a1ea19eb325a85785eef102f59878a63a829d",
+      "size": 2700780
+    },
+    "vocab": {
+      "file": "23fb2442-5e99-4416-868d-4b6d25c8399f.spm",
+      "sha256": "e3b66bc141f6123cd40746e2fb9b8ee4f89cbf324ab27d6bbf3782e52f15fa2d",
+      "size": 828426
+    }
+  },
+  "faen": {
+    "model": {
+      "file": "f4aff749-de66-43df-864e-0593eb932a5a.bin",
+      "sha256": "aa326306c177e11129de5bfeba518abc499c0b6005492766748a9c9ea6f4c712",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "7b4ebd8f-771e-4324-86b4-17c6fb7d34fc.bin",
+      "sha256": "4828cb060bd4375f8aabb85fed39c18aca52b738838394546f2ddbf707a6f28e",
+      "size": 3896420
+    },
+    "vocab": {
+      "file": "b6d1420e-9622-4f1f-8997-6731d8a9fd73.spm",
+      "sha256": "bf36943053883d6c0fc98c2985f676a0a37042e796bad0e3df0a813d9d5393f4",
+      "size": 843153
+    }
+  },
+  "enfa": {
+    "model": {
+      "file": "6abde251-f3c8-4c25-8d7d-66b54525a932.bin",
+      "sha256": "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "6969970f-6904-42ee-8c60-03041edaeec4.bin",
+      "sha256": "8542e7fb2bfa3a11b89f8392b8adb0dbbf863cd34569488b7c4535a91c3ae6b4",
+      "size": 3631332
+    },
+    "vocab": {
+      "file": "8a7e0858-b4e5-4637-8937-5dc449ae4062.spm",
+      "sha256": "6435d3d9d766159fe192ab90892540b438ad7adb7ab4ea4049f68d0b4cdea3bd",
+      "size": 843133
+    }
+  },
+  "fien": {
+    "model": {
+      "file": "e5f53859-6906-4300-b811-bc9772b84730.bin",
+      "sha256": "1bcc9d3b178ca8d6a99e4ed4263044308cc94381c27b46930252d92fd9445c67",
+      "size": 17140995
+    },
+    "lex": {
+      "file": "25a42fc1-8141-4331-8684-f4fb4d000b31.bin",
+      "sha256": "07110471bcdf71ce248a471adc00b6fbb4ead00591a2fbfd24c0d00bcb552595",
+      "size": 5046280
+    },
+    "vocab": {
+      "file": "6e34d9a9-0f0a-4448-a9c1-c73cda71528d.spm",
+      "sha256": "30feb41f8297548bd94addd2e3dda57ad1153deaf88870f13764029d673518e0",
+      "size": 821437
+    }
+  },
+  "enfi": {
+    "model": {
+      "file": "12b68b63-806f-489a-bacc-7028645b31a9.bin",
+      "sha256": "3d8250c4c2e57efcf9a8e42fafdbd83ea98cea36fe8e4dafcf99f4d4bfc1dacf",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "27b1577f-065e-443d-9e15-f4889495a993.bin",
+      "sha256": "4c2b197d3225140a6496f400013d83af98c87f0f984185c907e0ac468e37b3a5",
+      "size": 3384772
+    },
+    "vocab": {
+      "file": "651e17cb-89dd-4b86-abf5-e3dd12925c2c.spm",
+      "sha256": "57d9f92c28b75f9595df5ce3df68e0216be16522c7a883b9e5ea42c0166f9221",
+      "size": 796433
+    }
+  },
+  "fren": {
+    "model": {
+      "file": "e8e44aae-f20c-48c7-89c8-dade397a5858.bin",
+      "sha256": "185f76d24c2d400fe4ea0cb2487df77722641b97a3ef10633872e8a7fdf40e09",
+      "size": 17140961
+    },
+    "lex": {
+      "file": "75287f2c-8f15-4045-a435-ec1b9394d973.bin",
+      "sha256": "3148abf21ea98a4d69d0e4504e0d68a6c060204a9b9a39b76855aee1d5b2c8ea",
+      "size": 8818768
+    },
+    "vocab": {
+      "file": "3096e2ad-89fe-4f9b-aac7-57f011bd4c49.spm",
+      "sha256": "4c84b95b62c930f0791466d73eb996841eef474c96d0c2f0e6c6d80640f2005a",
+      "size": 831382
+    }
+  },
+  "enfr": {
+    "model": {
+      "file": "762a23ff-317e-4f0d-95ff-e9d95674a521.bin",
+      "sha256": "0678019c4d74c8c81d2de17e3e58d3aba5f5eb48f5595d9240c17f69d30461de",
+      "size": 17140961
+    },
+    "lex": {
+      "file": "7178ceaa-3ae6-49cb-a7f0-a72bdded2d9b.bin",
+      "sha256": "38fb44bad1fd5f1e6bfdcf15cc8baa09d61aad2a4f9c587914e24e7b5c25c32c",
+      "size": 7886500
+    },
+    "vocab": {
+      "file": "808114a9-eff2-47c3-a981-b7119105c40c.spm",
+      "sha256": "4c84b95b62c930f0791466d73eb996841eef474c96d0c2f0e6c6d80640f2005a",
+      "size": 831382
+    }
+  },
+  "guen": {
+    "model": {
+      "file": "f91e70e6-4a8e-463d-94da-bcccb60e473b.bin",
+      "sha256": "7b16e4e64f2776c73d87db01922c091738566b6a6092a42488cbaee1385cb4ab",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "cf25205a-8cdb-4a34-9fab-22f4242a9429.bin",
+      "sha256": "af01dbec5a1555ddad7c4b19878ecda00e6f9d179ca76a40ab2413de6b081cb0",
+      "size": 4197836
+    },
+    "vocab": {
+      "file": "94d4e6e4-acf0-49c7-ac5c-d7fc122f0e62.spm",
+      "sha256": "6ad2aa442cc04398bd06b4f03a1027939bbfbaac5f87b3d21f667406f4f62704",
+      "size": 965143
+    }
+  },
+  "engu": {
+    "model": {
+      "file": "a2576987-0797-4a60-a266-5f155d067135.bin",
+      "sha256": "0f2c8bc7f13ecb9b89459e8fd9af6d8736e0f6b1c8f8a80f747fcdc030d0a588",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "5b0e3636-9bdd-4997-9a67-7eb67308e22d.bin",
+      "sha256": "5699d5f0f6265766c57e8e860596091d16a7ea68e9e181a3310b8b52d79f8b5e",
+      "size": 3179500
+    },
+    "vocab": {
+      "file": "1aca3a35-aa44-4893-a1da-355b5a4108bf.spm",
+      "sha256": "74ce11b041bfc527eedded78594498419c781c81a3fcb3384a3485af70cc2325",
+      "size": 965095
+    }
+  },
+  "heen": {
+    "model": {
+      "file": "eb972efb-b367-4196-b695-ff7dc92272a6.bin",
+      "sha256": "7291cab3ec483b8cf524da96201fe947dca8c550132be21a06badeb946b5c079",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "f565a912-e45d-476c-a94d-c69ec0224b25.bin",
+      "sha256": "427c88732cb93b28d2a947cace79f62aabceb7d6f4438516e85994b14a73b68e",
+      "size": 4636028
+    },
+    "vocab": {
+      "file": "b8975592-4c98-4b56-8111-83125b8200d1.spm",
+      "sha256": "45f5d413b9208c5f24340ab0e20a63604a572784d289baa2d788deea946f79a2",
+      "size": 845177
+    }
+  },
+  "enhe": {
+    "model": {
+      "file": "507ad0e2-1a10-419f-867c-04bb09c4566b.bin",
+      "sha256": "e37ac6e6f131704c85deb94a657aa20afbb44db2879f44aec9c33a34f4467587",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "31eb1832-fdd0-41f2-91f6-355866dd4232.bin",
+      "sha256": "8795f4c5e19b4a196c9ed394c275a28a09e5ddbbf47ae16faa4446bf2b8bc7d9",
+      "size": 3066048
+    },
+    "vocab": {
+      "file": "bf209be5-23fb-476e-91dc-ad902de664a1.spm",
+      "sha256": "672b334afa84011200fdaee02c2fc7810910c35ae9ea7619be073c851703ce9e",
+      "size": 845017
+    }
+  },
+  "hien": {
+    "model": {
+      "file": "fe8b6e35-403a-493d-996a-4842e86cf9b7.bin",
+      "sha256": "c82fd6ed3794b79fb9dde0718a22324502a408a9eca73497b5d0a4b8024ec6de",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "d5c8cc93-ccd8-4fc5-9739-1085b6ab25cd.bin",
+      "sha256": "e789be33dfdb639e98f5cf9eb01aa945ec3c882f68f3c8860389cf846f0112d8",
+      "size": 4605984
+    },
+    "vocab": {
+      "file": "ab2371ea-810c-4dcb-bedf-35fb9e07696a.spm",
+      "sha256": "9cbc02094ac2ebd75211b3bb6789a9d6fa112ce3c08e897f1645f18b21fbab00",
+      "size": 925436
+    }
+  },
+  "enhi": {
+    "model": {
+      "file": "32ad63e2-0283-4c87-8fa8-d843c322c87b.bin",
+      "sha256": "18682fa6aa1c1b2f78a6fcbcb354755094d623e65436ef7821720c5213e11a49",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "e69b3f71-49b1-4e61-83f5-2abf46666476.bin",
+      "sha256": "b473f6fe41cdb7c1dbeeb714fc50314feab77b0af2b2da6f7830ee14492dd847",
+      "size": 3504820
+    },
+    "vocab": {
+      "file": "5d4cb145-1f61-4913-973f-d7643c06b917.spm",
+      "sha256": "8017cbf812bae400794c424699b89de90db06ac7a4ca67a420013a9f68b270c1",
+      "size": 925360
+    }
+  },
+  "iden": {
+    "model": {
+      "file": "411195b7-3320-4390-87b8-47efed847e45.bin",
+      "sha256": "eeed3d8c2c78ec7011b31b2419e1d2dfdf2a7cc0ee0dbb1fcd164c934cb5d328",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "b1ef3f20-d635-454f-8936-9d9d9dc52a95.bin",
+      "sha256": "7a543087d4e9c1fe2f6b6f735b5e31aeadab80235e734c0388278722042ee3a2",
+      "size": 4050348
+    },
+    "vocab": {
+      "file": "a166d34f-91f1-46aa-bd74-3f0698cade5d.spm",
+      "sha256": "a2dd1462abd17cccbbf3fefc562131f06b293f8ff6a5efad73ebb0176810d835",
+      "size": 772941
+    }
+  },
+  "enid": {
+    "model": {
+      "file": "0d494914-73de-49af-804a-a4bd443f0554.bin",
+      "sha256": "f81f13eef703a4e0650ffc3138a0f4bab7b6c8bfd173ef1b7bda68d16b8bc7e8",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "a9610c56-2593-4513-b4ac-954276327788.bin",
+      "sha256": "d37f72bcab6e7bc52fd223350f95521b5810bb2486a97275f86077988fced3f4",
+      "size": 3515428
+    },
+    "vocab": {
+      "file": "6c49d51b-167b-4bdc-aab8-2abe32105529.spm",
+      "sha256": "61bc7db24d3b6de638a02a280580a273fe0c942ecbe8a8204b2f81978211db22",
+      "size": 773211
+    }
+  },
+  "iten": {
+    "model": {
+      "file": "1cf6a2f6-f430-4119-98d5-1ec0617beb0f.bin",
+      "sha256": "7dfdf189146d9353fdea264b9e4c8ac36441c770dc4353a8380b64e589dc035b",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "b38e032b-1b1a-4899-a0e5-80ef69a06814.bin",
+      "sha256": "e30ec549bd0da9ac42cccdcd3806d3be84d485f7fd329f90f6e40ee027e841d9",
+      "size": 4977500
+    },
+    "vocab": {
+      "file": "fbc18b06-35c1-47fa-b2db-5b792366471b.spm",
+      "sha256": "603f3349657c3deb9736a0c567452d102a5a03c377dfdf1d32c428608f2cff1b",
+      "size": 812781
+    }
+  },
+  "enit": {
+    "model": {
+      "file": "efb14526-aff4-4826-8cf6-12e2bc44ac7d.bin",
+      "sha256": "3d7bbc4d7977e10b35f53faa79f5d5de8211f4f04baed9e7cd9dee1dcceda917",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "d683f5a2-7a75-444c-a581-22b3c3cfaecb.bin",
+      "sha256": "351ea80fb9f366f07533c7c4836248e72d9d4aa4eb7a05b5d74891a7abb4208c",
+      "size": 4495004
+    },
+    "vocab": {
+      "file": "8d28b170-7607-4834-a548-2a1244f35576.spm",
+      "sha256": "603f3349657c3deb9736a0c567452d102a5a03c377dfdf1d32c428608f2cff1b",
+      "size": 812781
+    }
+  },
+  "knen": {
+    "model": {
+      "file": "28129f02-9fcd-48a0-9b19-ec1a6184e6b0.bin",
+      "sha256": "49e8d3bd794b098047f7b177d9d0e6d3e49ac798c2b75bc132149cb46c5bfbfd",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "8aef2927-82d5-4534-8edf-ba4f9906d692.bin",
+      "sha256": "aa50a74f15e9ef8cf27a5b905c17037bd9d67883afde71b34c4138f9507fedfc",
+      "size": 4655776
+    },
+    "vocab": {
+      "file": "0340bd4a-7eae-462a-8593-9f4d7c1321e1.spm",
+      "sha256": "d729397a42dba5801f330927a9956527161d6e0711b59fcea7cd2e862e6f36cc",
+      "size": 1065636
+    }
+  },
+  "enkn": {
+    "model": {
+      "file": "5f0a491a-4a14-4591-b1a6-0a442f4e5ad5.bin",
+      "sha256": "17a5ddc86e24f62c04aa15272930275812b5c1674bec50a877528680d5834d2d",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "a77bf1a9-68fc-4331-8b9d-9cb918ff0e8b.bin",
+      "sha256": "94b660f37c9c29a904b48498a7202846faaeef16f30668f356336c29cefc0f63",
+      "size": 2808304
+    },
+    "vocab": {
+      "file": "5999f7f2-21e7-439e-bf95-f8a1926ea499.spm",
+      "sha256": "1d41f1f6b67a8c29fa3aabbc7758b766bdd9acdbeec7d1277ab60c8e492c8b7a",
+      "size": 1065180
+    }
+  },
+  "nlen": {
+    "model": {
+      "file": "1db60932-8656-41a8-a00f-191eb925cef8.bin",
+      "sha256": "187f9c8f1ffbcc8ecf0724b608ffed9f15bde262b9de5c4754f8d763b585969d",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "eeba1c98-e44a-4d97-8b5c-44c0a56edc3c.bin",
+      "sha256": "15c473e6e5aef1fa3fe5cc804844e19a2c671d2e39169dcbc06f456ca4f9b2c0",
+      "size": 4940304
+    },
+    "vocab": {
+      "file": "e16e52fe-1c21-48ab-9b7f-af1183a99d1a.spm",
+      "sha256": "48a6331cb8a69d21dd24c6c2a15de44a07bcfd4a4470eaf4616849d77945f6b9",
+      "size": 807730
+    }
+  },
+  "ennl": {
+    "model": {
+      "file": "668ec699-5377-452e-89b9-7195d58f0047.bin",
+      "sha256": "906690a58a0d72aff28bd4b941cbd0984d1e0a62958c0b21aebae378a656d822",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "3055493f-e59d-41f8-a681-823e3ab5ef8d.bin",
+      "sha256": "f780a6d74af4b141f551dcc0da56bab44a05a90ef53d63381269710f35eaa41b",
+      "size": 4494892
+    },
+    "vocab": {
+      "file": "18a0a000-37d5-45df-8952-6c19e0e65458.spm",
+      "sha256": "43ba3922c3bba2b76ca2e2124837c96518b0e31300b7d6d5ccce55ee10d86393",
+      "size": 807541
+    }
+  },
+  "plen": {
+    "model": {
+      "file": "b26a428b-a136-469d-91dd-9389f72c053e.bin",
+      "sha256": "172a5f1d44bf8dd6a6eec3868b13b33ce265f3530e898fe11a80b739b821726e",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "ce258bcd-2f27-42c4-8f46-4ccaac1158ae.bin",
+      "sha256": "863afade0ba058fb0173fedef3d1fb14d0dcabc24c3b4584cb1fed8f84d6d879",
+      "size": 4898024
+    },
+    "vocab": {
+      "file": "98b6b745-b695-4543-95d8-adf1996095ce.spm",
+      "sha256": "a1d27e6f5c0d29f406364ebf0382949d1c0affc750cec4380f3173150552f43e",
+      "size": 822587
+    }
+  },
+  "enpl": {
+    "model": {
+      "file": "62448fcb-464a-474b-b56a-37686dfe80bf.bin",
+      "sha256": "60d45f43a5ac869a80f899751d2d1f0f456da9815d26db70e4d2e0fd18ed4a8f",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "6b14f949-6e9e-44ff-80e5-815a07615a37.bin",
+      "sha256": "409fbf5856cec372dffe0a3aa3c89462e2efbd783557272af84800a67195c38c",
+      "size": 3642112
+    },
+    "vocab": {
+      "file": "e1fa6366-7675-4d1f-992b-5b1d88b9cb4d.spm",
+      "sha256": "a1d27e6f5c0d29f406364ebf0382949d1c0affc750cec4380f3173150552f43e",
+      "size": 822587
+    }
+  },
+  "pten": {
+    "model": {
+      "file": "dc4327ec-9ebc-4c12-8037-48cd30f3076d.bin",
+      "sha256": "b4a1fd101f59ca258bfb051a3a4e5762497b9f91d7e74f28b7a2d68dc075f8fa",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "013e0ebf-3d6b-4723-b83e-0e00ed29477f.bin",
+      "sha256": "702d9b09fbc020168998bb81afc927e74262f5a1455e9b443608a5d8efa4b52d",
+      "size": 4801740
+    },
+    "vocab": {
+      "file": "75fa56af-540e-4a56-8a9f-1317ae7a9c61.spm",
+      "sha256": "2326a27577b5ffa0b822c55fe850986961728097521de35fcc186f7d6dce72d4",
+      "size": 817234
+    }
+  },
+  "enpt": {
+    "model": {
+      "file": "b268bf87-94b6-4893-9da1-c4e75284ace7.bin",
+      "sha256": "8fb05a27509bea3f67d2f59506485584d5cdbdcafa82b251576c27e91bd7011e",
+      "size": 17140899
+    },
+    "lex": {
+      "file": "be3a2e24-b12e-4c0e-b07a-c7b0ba6ab421.bin",
+      "sha256": "dd0e64865277f0a1cf15a26a5b50e9e0570235afd8dab7c5e0249ad7057531d6",
+      "size": 4345620
+    },
+    "vocab": {
+      "file": "745bff57-f929-41d9-8f0f-913513cfd334.spm",
+      "sha256": "2326a27577b5ffa0b822c55fe850986961728097521de35fcc186f7d6dce72d4",
+      "size": 817234
+    }
+  },
+  "roen": {
+    "model": {
+      "file": "5e717d94-7c4e-4fd6-af34-63e3c29682af.bin",
+      "sha256": "e7542557fc6dbafacddae7b48e67fcdb07bd67b3fb55a76139edf366eca5dbdb",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "6661bfc3-fd0e-47ae-ab65-4c19adaa5ab0.bin",
+      "sha256": "d242745eadff6f345784fccf1d58046061501b28c8190ba5912a9da5f056cd2f",
+      "size": 4691708
+    },
+    "vocab": {
+      "file": "6cfea415-f0ff-47d7-ac93-5450bc92f0aa.spm",
+      "sha256": "2a690fbcd1b79bc9b99c43d582252720e0900245c82ecc813c8eb05cf063fd0c",
+      "size": 800832
+    }
+  },
+  "enro": {
+    "model": {
+      "file": "f12620b2-d705-4d7a-82e0-e16f0aa29d74.bin",
+      "sha256": "aa98c415e5beb1c5ee2f7d2508a3bbba949be223d7d9e5e1788ad0ae8598dda5",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "0b9db082-327d-4ab0-bad6-17e7631ec163.bin",
+      "sha256": "508bce64a8bc906a99043ad2f4855b4662e06f8827c1c6a75ab83181b4f17f81",
+      "size": 3739880
+    },
+    "vocab": {
+      "file": "41f055b0-76a8-4dae-a18c-44d8c1293bf0.spm",
+      "sha256": "d89eedf6cbbcb30d7ed4b0b092189196ac2b010ec0c3ede33a6676b17ea1c95e",
+      "size": 801522
+    }
+  },
+  "ruen": {
+    "model": {
+      "file": "466ccac8-f8c7-4fee-81ee-477a1f817f1c.bin",
+      "sha256": "b1d85c13cfbb05e1d326dd6f0fb5ef270a2011b547450260f96567a93f446c94",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "fe5156a8-ab98-4597-84c5-f1248eda4770.bin",
+      "sha256": "f654693577505fd38b1f3d220cdd4ffffbb45afb900a60cf751f0724eadc74e0",
+      "size": 4483844
+    },
+    "vocab": {
+      "file": "40916383-0537-4869-992a-6606ee0cfb97.spm",
+      "sha256": "93bdc941b16e523695c319f74778bca9fd8b75a25ad75020cdc98aef74cdc0fc",
+      "size": 905257
+    }
+  },
+  "enru": {
+    "model": {
+      "file": "0ed2208e-01d5-4251-9fcd-5ad2167ba456.bin",
+      "sha256": "01db60f75a54ef39c617cbdfdd78759a6a216576efa9a9088da8a6433d90af77",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "0a9c0bc3-19a7-4b0a-9f9c-f8494a0e59f9.bin",
+      "sha256": "3587f93c10c1d457f874c2ba7ff4d5e2686fdaf7f3fd179cfefeacab3c6990b9",
+      "size": 2768468
+    },
+    "vocab": {
+      "file": "d410fe5f-3f5d-4af6-9841-ca55beab47f7.spm",
+      "sha256": "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258",
+      "size": 904455
+    }
+  },
+  "sven": {
+    "model": {
+      "file": "c9320d7a-0b85-444f-8b8e-4b83ddf86cbb.bin",
+      "sha256": "92d79e2725718b84aed486473bdfcbe6bba3e7094922d4bead8a121cfa346372",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "346b91bf-2540-43fa-a7d2-684e02f19252.bin",
+      "sha256": "1c4640765e806d905cdc4f51158f6f869c78709b9e8a43070877965fa13c160e",
+      "size": 4645680
+    },
+    "vocab": {
+      "file": "60d6442e-ef60-4074-b1b3-330b916d619b.spm",
+      "sha256": "93427195fac4125722ed778707478ef78cb77b3fdf1ed5b93bee9fd36e30a8ec",
+      "size": 793049
+    }
+  },
+  "ensv": {
+    "model": {
+      "file": "15a011f5-97aa-4153-acdb-b3235bb27e77.bin",
+      "sha256": "65ea0db8e658435846f297384face62dbf1804cfc92de8388b0e368e6ecc25a7",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "8ef77dbe-f4c7-40ac-ba1c-7bc13492b853.bin",
+      "sha256": "5761c39887a0e0cd3dd38d22cadc31cecd2a43b0514c4bba96b426736e7fd72d",
+      "size": 3948180
+    },
+    "vocab": {
+      "file": "080a36dd-80d7-442e-a682-ffc7c581b979.spm",
+      "sha256": "ff7e366ff4228107e58d76ca348e7dea2eb325452363d68e0047e97fb483e40e",
+      "size": 793868
+    }
+  },
+  "teen": {
+    "model": {
+      "file": "20200b20-2ee3-4fc4-ae89-52e045ebdad0.bin",
+      "sha256": "e2ec7b13ba6148eba309244ee17dc935f1b71e95bbf57154216f6247877abb7e",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "c704f4f5-2b2d-4874-8022-8046f8962f99.bin",
+      "sha256": "5df84ca17e4cc76a73ef7d93f94f53a89f37a11a456f2b6373ff19c4ce4ef964",
+      "size": 4815756
+    },
+    "vocab": {
+      "file": "f06f79ff-a591-47ef-aa99-4ce0dbacc222.spm",
+      "sha256": "dd57e1d68316ae32f9ba3f77223f317ce39cd1ef72e69e6b06b7c1d1ba954052",
+      "size": 1056197
+    }
+  },
+  "ente": {
+    "model": {
+      "file": "ed071e54-c2ea-4f38-bbcc-1d6908c50b78.bin",
+      "sha256": "a3fee2fcd39df975da28666c536adff60147dce59062fca6097bb42fb2a52500",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "765d3164-3fe7-4a90-add7-358e799097e4.bin",
+      "sha256": "ea44d146f6b4614586654d91d7b677ee617e2367be2eccd72e81aa0fa359b92c",
+      "size": 2832156
+    },
+    "vocab": {
+      "file": "2856b6b5-b3ef-4032-b2b3-f8923450de91.spm",
+      "sha256": "41d0828d103a07e0608c604102ba4418fcb06e82b3742c1abc6d3ec343673e93",
+      "size": 1056424
+    }
+  },
+  "tren": {
+    "model": {
+      "file": "553d0a23-6940-49f5-8b2e-155b08897db7.bin",
+      "sha256": "bd18594ac5a7f1d9997e7ea5bd80272082219cf8b1ce604766e4f207eb86abbf",
+      "size": 17140836
+    },
+    "lex": {
+      "file": "0c8e7a90-9172-4987-aab2-ed027e0ff3aa.bin",
+      "sha256": "d3374ab5267a73ee1aa1d926a298bd349426835f40856991ee959bc5cd4f9fce",
+      "size": 4662492
+    },
+    "vocab": {
+      "file": "b99302c1-af69-4781-930f-d8dec82b8ec9.spm",
+      "sha256": "ed328e589a3ccd70fd3ce7773fc3c01d8b7b18c687464cacf17fd40a8c0daadd",
+      "size": 811353
+    }
+  },
+  "entr": {
+    "model": {
+      "file": "f48948a5-06b1-465b-a0dc-ea1a1a52323d.bin",
+      "sha256": "ea3cd4ee09de190df265c78d84260e277a9a8a3ddff05eb55d72afe7fc0fdbf4",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "ed96fb89-d560-415b-9391-e5dc8edd13fa.bin",
+      "sha256": "3aba0be842bd4c192659c781e6fdce8eb9b2b1fff29a40d22f75da369d59f46f",
+      "size": 3261300
+    },
+    "vocab": {
+      "file": "462a6fc1-0f2d-4b61-ae3f-147bd9f9d588.spm",
+      "sha256": "a220363d60391f7ce3df8ec9785424dbc00c24d5786d1a4308cf8ca3ed3385c2",
+      "size": 798793
+    }
+  },
+  "uken": {
+    "model": {
+      "file": "31e03e41-af47-4de2-9420-f6fd206e0114.bin",
+      "sha256": "2e7b8bc9d2569d8b4ae244e964cdc343a0aa3735cc83ecb664be84a37cb45f48",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "3e01a41b-9384-4bfc-98b9-031df4f9ee5e.bin",
+      "sha256": "32b5e0df493671a223cb5cb32430181cbb7fe6b5562c91dbc3d35410d37e5ff6",
+      "size": 3914120
+    },
+    "vocab": {
+      "file": "3155c3f0-b486-40f3-bfdd-1b3b734cc171.spm",
+      "sha256": "8b51480dfc4ca2d7a08d2bfdaa9e57353ca97e6cf3d5f9aba4c0179d3665bfc0",
+      "size": 886410
+    }
+  },
+  "enuk": {
+    "model": {
+      "file": "5352b083-db81-4fc7-8066-cf4b3fe8678a.bin",
+      "sha256": "66d2bc90cf1079743afb8c71e95182007c884c8f8a511685c1d47edda4a3e8af",
+      "size": 17141051
+    },
+    "lex": {
+      "file": "697cb1b3-b441-442c-b4f1-b792587f0c1a.bin",
+      "sha256": "8f63978540e82a2cae89101cab9a35e7ea0abd3de1fe234b2f769ed378b894f9",
+      "size": 2822044
+    },
+    "vocab": {
+      "file": "c5f06e9d-8215-44af-817c-fe2d94b402ae.spm",
+      "sha256": "330fe40da410c7a41fcbf6aa98a2e619600b235b278c186c0f04c8ad1c2fbb7d",
+      "size": 885736
+    }
+  }
+}

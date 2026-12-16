@@ -6,6 +6,49 @@ defmodule VeejrWeb.UserLive.AccountTest do
 
   alias Veejr.{Accounts, Push, Repo}
 
+  test "incoming translation is opt-in and known languages survive a new session", %{conn: conn} do
+    user = user_fixture()
+    conn = log_in_user(conn, user)
+    {:ok, view, _} = live(conn, ~p"/account")
+    assert has_element?(view, "#translation-target option[value=''][selected]")
+    refute has_element?(view, "main[data-translation-target]")
+
+    view
+    |> form("#conversation-language-form",
+      languages: %{target: "de", known: %{fr: true, it: true}}
+    )
+    |> render_submit()
+
+    {:ok, reloaded, _} = live(conn, ~p"/account")
+    assert has_element?(reloaded, "main[data-translation-target=de]")
+    assert has_element?(reloaded, "#read-language-fr[checked]")
+    assert has_element?(reloaded, "#read-language-it[checked]")
+
+    reloaded
+    |> form("#conversation-language-form",
+      languages: %{target: "", known: %{fr: false, it: false}}
+    )
+    |> render_submit()
+
+    saved = Repo.reload!(user)
+    assert is_nil(saved.translation_target)
+    assert saved.conversation_languages == []
+  end
+
+  test "rejects unknown translation and reading languages", %{conn: conn} do
+    user = user_fixture()
+    {:ok, view, _} = conn |> log_in_user(user) |> live(~p"/account")
+
+    for {target, known} <- [{"xx", %{}}, {"de", %{"xx" => "true"}}] do
+      render_submit(view, "save_languages", %{
+        "languages" => %{"target" => target, "known" => known}
+      })
+
+      refute has_element?(view, "main[data-translation-target]")
+      assert Repo.reload!(user).conversation_languages == []
+    end
+  end
+
   test "renders account links from the username destination", %{conn: conn} do
     user = user_fixture()
 

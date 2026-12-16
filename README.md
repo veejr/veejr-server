@@ -11,6 +11,8 @@ friendship, and consent rules.
 
 ## Highlights
 
+- **[Conversation languages](#conversation-languages)** in the web app. Translate
+  incoming text on the device and leave languages you already read unchanged.
 - **Passkeys and recovery** on the web. Enroll from an unlocked `/keys` page,
   then sign in and unlock together on authenticators with PRF support. Recovery
   codes stay client-side. A new browser can link by QR code and a matching
@@ -117,6 +119,36 @@ not open a public issue for one.
 - Phoenix PubSub, the Notifications API, and Web Push
 - WebRTC for calls, ephemeral data channels, screen sharing, and watch-party voice
 - YouTube's privacy-enhanced embed for synchronized shared viewing
+
+## Conversation languages
+
+Open **Account → Conversation languages**. Choose **Translate into**, check
+any languages you already read under **Languages I also read**, then save.
+Select **Off** to return to originals only. This is off by default. The account
+stores the language choices, which apply when you open a conversation.
+
+Simple, Full and History translate incoming message text after decryption.
+Use **Show original** to check a translation. Replies quote the original.
+Short, ambiguous or unsupported messages can stay in their original language.
+Automatic detection can guess wrong. This feature does not translate audio,
+attachments, previews or the native Android app.
+
+The browser runs [TinyLD](https://github.com/komodojp/tinyld) and
+[Bergamot](https://github.com/browsermt/bergamot-translator) locally. The first
+use of a language pair downloads a worker and one or two model packs of up to
+27 MB each. Pairs without English use English as an intermediate language.
+There is no translation API key or separate service to configure.
+
+The browser requests model files from this instance. The instance can see
+the requested languages. On a cache miss the instance downloads only the
+named file from `firefox-settings-attachments.cdn.mozilla.net`, which can see
+the instance address and model requested. Neither receives message text or
+translations. The server verifies each file against the SHA-256 digest in
+`priv/translation_models.json` and caches it in `veejr-models` under the system
+temporary directory. Set `:veejr, :translation_model_dir` for a persistent
+cache. If the file is unavailable, the original remains readable.
+
+See the [software and model notices](priv/static/vendor/bergamot/NOTICE.txt).
 
 ## Local development
 

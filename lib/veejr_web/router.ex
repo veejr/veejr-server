@@ -253,6 +253,7 @@ defmodule VeejrWeb.Router do
 
     post "/outbox/recipients", OutboxController, :recipients
     post "/outbox/messages", OutboxController, :create
+    get "/translation-models/:pair/:part", TranslationModelController, :show
     get "/unlock/methods", UnlockController, :index
     post "/unlock/registration/options", UnlockController, :registration_options
     post "/unlock/registration/verify", UnlockController, :registration_verify

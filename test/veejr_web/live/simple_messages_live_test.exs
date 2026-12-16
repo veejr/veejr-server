@@ -40,6 +40,35 @@ defmodule VeejrWeb.SimpleMessagesLiveTest do
     :ok
   end
 
+  test "both conversation layouts give the incoming decrypt hook the reader's preferences", %{
+    conn: conn,
+    user: user,
+    friend: friend,
+    key: key
+  } do
+    scope = Accounts.Scope.for_user(user)
+    {:ok, user} = Accounts.set_conversation_languages(scope, "de", ["es", "it"])
+    {:ok, user} = Accounts.set_page_layout(user, "full")
+    Messaging.touch_conversation(user.id, friend.id)
+
+    {:ok, _, _} =
+      Messaging.send_batch(friend, "message", [
+        %{"recipient_id" => user.id, "ciphertext" => "incoming", "nonce" => "nonce-1"}
+      ])
+
+    envelope = Repo.get_by!(Envelope, recipient_id: user.id, thread_key: key)
+
+    for path <- ["/messages/simple", "/messages"] do
+      {:ok, view, _} = live(conn, path <> "?conversation=#{key}")
+
+      assert has_element?(
+               view,
+               "main[data-translation-target=de][data-conversation-languages='es,it'] " <>
+                 "#message-shell-#{envelope.public_id}[data-message-mine=false] #env-#{envelope.public_id}[phx-hook=Decrypt]"
+             )
+    end
+  end
+
   test "lists a conversation with the face of the person in it", %{
     conn: conn,
     user: user,
