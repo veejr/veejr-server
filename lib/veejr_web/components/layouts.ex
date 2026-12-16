@@ -89,7 +89,15 @@ defmodule VeejrWeb.Layouts do
       "vertical padding for the main page region. Pages that fill the viewport " <>
         "instead of scrolling pass \"\" and manage their own spacing"
 
+  attr :landing, :boolean, default: false, doc: "use the public homepage's own navigation"
   slot :inner_block, required: true
+
+  def app(%{landing: true} = assigns) do
+    ~H"""
+    {render_slot(@inner_block)}
+    <.flash_group flash={@flash} />
+    """
+  end
 
   def app(assigns) do
     assigns =
