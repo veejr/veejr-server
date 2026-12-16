@@ -5,7 +5,7 @@ defmodule VeejrWeb.PageController do
     if conn.assigns.current_scope && conn.assigns.current_scope.user do
       redirect(conn, to: ~p"/contacts")
     else
-      render(conn, :home)
+      render(conn, :home, registration_open: Veejr.registration_open?())
     end
   end
 end

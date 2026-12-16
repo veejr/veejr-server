@@ -1,118 +1,134 @@
-<Layouts.app
-  flash={@flash}
-  current_scope={@current_scope}
-  container_class="mx-auto w-full max-w-6xl"
->
-  <div id="landing-page" class="landing-page pb-6">
-    <%!-- Hero --%>
-    <section class="landing-reveal text-center">
-      <div class="landing-eyebrow mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
-        <.icon name="hero-lock-closed-mini" class="size-4" /> Private by design
-      </div>
-
-      <div class="mb-6 flex items-center justify-center gap-3 sm:gap-4">
-        <Layouts.veejr_mark
-          class="landing-mark size-14 veejr-brand sm:size-[4.5rem]"
-          id="hero-mark"
+<Layouts.app flash={@flash} current_scope={@current_scope} landing>
+  <div id="landing-page">
+    <div class="postcard-hero" id="home">
+      <picture>
+        <source
+          media="(max-width: 600px) and (orientation: portrait)"
+          srcset={~p"/images/postcard/bay-phone.webp"}
         />
-        <span class="landing-wordmark text-6xl lowercase sm:text-7xl">veejr</span>
-      </div>
-
-      <h1 class="mx-auto max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">
-        Share your life — just not with the entire internet.
-      </h1>
-      <p class="mx-auto mt-5 max-w-xl text-lg leading-8 opacity-75">
-        Messages, locations, and map notes, encrypted in your browser before they go anywhere.
-        The only people who see them are the ones you meant to.
-      </p>
-
-      <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <.link navigate={~p"/users/register"} class="landing-cta btn btn-primary btn-lg">
-          Let's go <.icon name="hero-arrow-right-mini" class="size-4" />
-        </.link>
-        <.link navigate={~p"/users/log-in"} class="btn btn-ghost btn-lg">Log in</.link>
-      </div>
-    </section>
-
-    <%!-- Video showpiece --%>
-    <section class="landing-reveal mt-12 sm:mt-16">
-      <div class="landing-video-frame mx-auto max-w-4xl">
-        <video
-          class="landing-video"
-          autoplay
-          muted
-          loop
-          playsinline
-          preload="metadata"
-          poster={~p"/images/veejr-promo-poster.jpg"}
-          aria-label="A 15-second animated introduction to veejr"
-        >
-          <source src={~p"/videos/veejr-promo.mp4"} type="video/mp4" />
-          Your browser can't play this video — but veejr shares your people, places, and little
-          moments, end-to-end encrypted.
-        </video>
-      </div>
-      <p class="mt-3 text-center text-xs opacity-55">
-        Fifteen seconds. No sign-up required to watch — or to judge us.
-      </p>
-    </section>
-
-    <%!-- Features --%>
-    <section class="mt-16 grid gap-4 sm:mt-20 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="landing-feature">
-        <span class="landing-feature-icon"><.icon name="hero-key" class="size-5" /></span>
-        <h3>Your keys, your data.</h3>
-        <p>
-          Encryption keys are generated on your device. The server cannot read your
-          end-to-end encrypted messages, locations, or map notes.
-        </p>
-      </div>
-      <div class="landing-feature">
-        <span class="landing-feature-icon"><.icon name="hero-inbox-arrow-down" class="size-5" /></span>
-        <h3>Nothing arrives uninvited.</h3>
-        <p>
-          You're notified when a friend sends something — and nothing transfers until you actually
-          ask for it.
-        </p>
-      </div>
-      <div class="landing-feature">
-        <span class="landing-feature-icon"><.icon name="hero-user-group" class="size-5" /></span>
-        <h3>Gather your people.</h3>
-        <p>
-          Share with one person, a group, or everyone. Friends can live in as many circles as you
-          like.
-        </p>
-      </div>
-      <div class="landing-feature">
-        <span class="landing-feature-icon"><.icon name="hero-map-pin" class="size-5" /></span>
-        <h3>Places, privately.</h3>
-        <p>
-          Drop your location or pin a note to the map — for the friends you choose, never the
-          crowd.
-        </p>
-      </div>
-    </section>
-
-    <%!-- Own your instance --%>
-    <section class="landing-ownit mt-14 sm:mt-16">
-      <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div class="max-w-xl">
-          <div class="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-            <.icon name="hero-server-stack-mini" class="size-4" /> Own the whole thing
-          </div>
-          <h2 class="text-2xl font-bold tracking-tight">Run veejr on your own machine.</h2>
-          <p class="mt-3 text-base leading-7 opacity-75">
-            The community server is just training wheels. Self-host when you're ready, federate with
-            friends on other instances, and answer to nobody.
-          </p>
+        <img
+          width="1672"
+          height="941"
+          class="art"
+          src={~p"/images/postcard/bay.webp"}
+          fetchpriority="high"
+          alt=""
+        />
+      </picture>
+      <header>
+        <.postcard_brand />
+        <nav id="postcard-links" aria-label="Main">
+          <a href="#features">How it works</a>
+          <a href="#privacy">Privacy</a>
+          <button data-tour aria-haspopup="dialog" aria-controls="postcard-tour">Watch tour</button>
+        </nav>
+        <div class="right">
+          <a class="login" href={~p"/users/log-in"}>Sign in</a>
+          <button
+            id="postcard-menu"
+            aria-expanded="false"
+            aria-label="Menu"
+            aria-controls="postcard-links"
+          >
+            <.icon name="hero-bars-2" class="icon open-menu" />
+            <.icon name="hero-x-mark" class="icon close-menu" />
+          </button>
         </div>
-        <div class="flex shrink-0 flex-wrap gap-3">
-          <.link navigate={~p"/users/register"} class="btn btn-primary">Create an account</.link>
-          <a href="https://github.com/veejr/veejr-server" class="btn btn-outline" rel="noopener">
-            <.icon name="hero-code-bracket-mini" class="size-4" /> Self-host
+      </header>
+      <main id="main" tabindex="-1">
+        <div class="intro">
+          <h1>
+            Anybody <br /> around?
+          </h1>
+          <p>
+            Private messages, calls and <span class="together">shared notes</span>
+            <br /> for you and your friends.
+          </p>
+          <div class="actions">
+            <a :if={@registration_open} class="cta" href={~p"/users/register"}>
+              Create an account <.icon name="hero-arrow-right" class="icon arrow" />
+            </a>
+            <a class="try" href={~p"/demo/simple"}>Try the demo</a>
+          </div>
+          <a class="secure" href="#privacy">
+            <.icon name="hero-lock-closed" class="icon lock" /> End-to-end encrypted
           </a>
         </div>
+      </main>
+    </div>
+    <section class="story" id="features">
+      <div>
+        <h2>
+          One place for <br /> the whole plan.
+        </h2>
+        <button class="watch" data-tour aria-haspopup="dialog" aria-controls="postcard-tour">
+          <.icon name="hero-play-circle" class="icon play" /> Watch the 15-second tour
+        </button>
+      </div>
+      <div class="feature-list">
+        <details open>
+          <summary>
+            Message your friends <.icon name="hero-chevron-down" class="icon down" />
+          </summary>
+          <p>
+            Start a conversation with one friend or a group. Share photos, files and voice clips right in the chat.
+          </p>
+        </details>
+        <details>
+          <summary>
+            Make a call <.icon name="hero-chevron-down" class="icon down" />
+          </summary>
+          <p>Start a voice or video call, or schedule a time to catch up when everyone’s free.</p>
+        </details>
+        <details>
+          <summary>
+            Share a note <.icon name="hero-chevron-down" class="icon down" />
+          </summary>
+          <p>
+            Keep a packing list to yourself or share it with the people joining the trip. Add checklists, photos and
+            reminders.
+          </p>
+        </details>
       </div>
     </section>
+    <section class="privacy" id="privacy">
+      <.icon name="hero-lock-closed" class="icon lock" />
+      <h2>Who can read your messages?</h2>
+      <p>
+        Only you and the people you send them to. Your device encrypts each message before it leaves. The server can see
+        who you message and when, but it can’t read what you wrote.
+      </p>
+      <a href="https://github.com/veejr/veejr-server#security-summary" rel="noopener">
+        See how veejr protects your privacy <.icon name="hero-arrow-right" class="icon arrow" />
+      </a>
+    </section>
+    <footer>
+      <.postcard_brand />
+      <a href="https://github.com/veejr/veejr-server" rel="noopener">Self-host</a>
+      <a class="login" href={~p"/users/log-in"}>Sign in</a>
+    </footer>
+    <dialog id="postcard-tour" aria-labelledby="tourtitle">
+      <div class="dlghead">
+        <strong id="tourtitle">Meet veejr</strong>
+        <button aria-label="Close tour">
+          <.icon name="hero-x-mark" class="icon close" />
+        </button>
+      </div>
+      <p class="videofail" hidden>
+        The tour couldn’t load here. Open the video separately or try the demo.
+      </p>
+      <video
+        src={~p"/videos/veejr-promo.mp4"}
+        poster={~p"/images/veejr-promo-poster.jpg"}
+        aria-label="A 15-second introduction to veejr"
+        controls
+        playsinline
+        preload="none"
+      ></video>
+      <div class="dlgfoot">
+        <a href={~p"/videos/veejr-promo.mp4"} rel="noopener" target="_blank">Open video separately</a>
+        <a class="try" href={~p"/demo/simple"}>Try the demo</a>
+      </div>
+    </dialog>
   </div>
 </Layouts.app>
