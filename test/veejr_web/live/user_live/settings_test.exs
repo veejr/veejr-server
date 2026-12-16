@@ -198,6 +198,21 @@ defmodule VeejrWeb.UserLive.SettingsTest do
       assert Accounts.get_user_by_email(user.email)
     end
 
+    test "says so when the confirmation email cannot be sent", %{conn: conn, user: user} do
+      Veejr.FailingMailer.use_failing_mailer()
+      new_email = unique_user_email()
+      {:ok, lv, _html} = live(conn, ~p"/users/settings")
+
+      result =
+        lv
+        |> form("#email_form", %{"user" => %{"email" => new_email}})
+        |> render_submit()
+
+      assert result =~ "The confirmation email could not be sent"
+      refute result =~ "A link to confirm your email"
+      assert Accounts.get_user_by_email(user.email)
+    end
+
     test "renders errors with invalid data (phx-change)", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/settings")
 

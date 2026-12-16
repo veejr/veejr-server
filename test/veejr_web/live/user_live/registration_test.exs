@@ -62,6 +62,24 @@ defmodule VeejrWeb.UserLive.RegistrationTest do
                ~r/An email was sent to .*, please access it to confirm your account/
     end
 
+    test "keeps the account and explains when the confirmation email fails", %{conn: conn} do
+      Veejr.FailingMailer.use_failing_mailer()
+      {:ok, lv, _html} = live(conn, ~p"/users/register")
+
+      email = unique_user_email()
+      form = form(lv, "#registration_form", user: valid_user_attributes(email: email))
+
+      {:ok, _lv, html} =
+        render_submit(form)
+        |> follow_redirect(conn, ~p"/users/log-in")
+
+      assert html =~ "Your account was created, but the confirmation email could not be sent."
+      assert Veejr.Accounts.get_user_by_email(email)
+
+      assert [%{channel: "email", operation: "account_confirmation"}] =
+               Veejr.Operations.list_failures(1)
+    end
+
     test "renders errors for duplicated email", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/register")
 

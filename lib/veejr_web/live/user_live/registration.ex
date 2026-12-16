@@ -113,19 +113,30 @@ defmodule VeejrWeb.UserLive.Registration do
   defp do_register(socket, user_params) do
     case Accounts.register_user(user_params, socket.assigns.invite) do
       {:ok, user} ->
-        {:ok, _} =
-          Accounts.deliver_login_instructions(
-            user,
-            &url(~p"/users/log-in/#{&1}")
-          )
+        # The account exists either way. A mail failure is already recorded for
+        # the admin by UserNotifier; tell the person how to finish later rather
+        # than crashing the LiveView.
+        case Accounts.deliver_login_instructions(user, &url(~p"/users/log-in/#{&1}")) do
+          {:ok, _} ->
+            {:noreply,
+             socket
+             |> put_flash(
+               :info,
+               "An email was sent to #{user.email}, please access it to confirm your account."
+             )
+             |> push_navigate(to: ~p"/users/log-in")}
 
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           "An email was sent to #{user.email}, please access it to confirm your account."
-         )
-         |> push_navigate(to: ~p"/users/log-in")}
+          {:error, _reason} ->
+            {:noreply,
+             socket
+             |> put_flash(
+               :error,
+               "Your account was created, but the confirmation email could not be sent. " <>
+                 "Try \"Email me a one-time link\" below in a few minutes. " <>
+                 "If it still fails, contact the administrator of this instance."
+             )
+             |> push_navigate(to: ~p"/users/log-in")}
+        end
 
       {:error, :registration_closed} ->
         {:noreply,
