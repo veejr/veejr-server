@@ -517,14 +517,21 @@ defmodule VeejrWeb.UserLive.Settings do
 
     case Accounts.change_user_email(user, user_params) do
       %{valid?: true} = changeset ->
-        Accounts.deliver_user_update_email_instructions(
-          Ecto.Changeset.apply_action!(changeset, :insert),
-          user.email,
-          &url(~p"/users/settings/confirm-email/#{&1}")
-        )
+        case Accounts.deliver_user_update_email_instructions(
+               Ecto.Changeset.apply_action!(changeset, :insert),
+               user.email,
+               &url(~p"/users/settings/confirm-email/#{&1}")
+             ) do
+          {:ok, _} ->
+            info = "A link to confirm your email change has been sent to the new address."
+            {:noreply, put_flash(socket, :info, info)}
 
-        info = "A link to confirm your email change has been sent to the new address."
-        {:noreply, socket |> put_flash(:info, info)}
+          {:error, _reason} ->
+            error =
+              "The confirmation email could not be sent, so your email is unchanged. Try again later."
+
+            {:noreply, put_flash(socket, :error, error)}
+        end
 
       changeset ->
         {:noreply, assign(socket, :email_form, to_form(changeset, action: :insert))}
