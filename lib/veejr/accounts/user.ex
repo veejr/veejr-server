@@ -40,6 +40,9 @@ defmodule Veejr.Accounts.User do
     # the chosen pair rather than redirecting after a first paint.
     field :page_layout, :string, default: "simple"
 
+    field :translation_target, :string
+    field :conversation_languages, {:array, :string}, default: []
+
     # nil for local accounts; a remote user's home-instance authority
     # (e.g. "veejr.example.com", "localhost:4001") otherwise. Remote users
     # never log in here — they exist so friendships and envelopes can
@@ -124,6 +127,16 @@ defmodule Veejr.Accounts.User do
     user
     |> cast(attrs, [:page_layout])
     |> validate_inclusion(:page_layout, ~w(full simple))
+  end
+
+  def language_changeset(user, attrs) do
+    codes = Veejr.TranslationModels.codes()
+
+    user
+    |> cast(attrs, [:translation_target, :conversation_languages])
+    |> validate_inclusion(:translation_target, codes)
+    |> validate_subset(:conversation_languages, codes)
+    |> update_change(:conversation_languages, &Enum.uniq/1)
   end
 
   @doc "A changeset for replacing or removing a user's public profile image."

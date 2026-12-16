@@ -845,7 +845,10 @@ defmodule VeejrWeb.MessagingComponents do
 
   def envelope_item(assigns) do
     ~H"""
-    <li class="rounded-lg border border-base-300 p-3">
+    <li
+      class="rounded-lg border border-base-300 p-3"
+      data-message-mine={to_string(@envelope.sender_id == @user.id)}
+    >
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-base-content/70">
         <span>{kind_icon(@envelope.kind)} {@label}</span>
         <span class="flex flex-wrap items-center gap-3">

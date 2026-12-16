@@ -1,7 +1,7 @@
 defmodule VeejrWeb.UserLive.Account do
   use VeejrWeb, :live_view
 
-  alias Veejr.{Accounts, Push}
+  alias Veejr.{Accounts, Push, TranslationModels}
   alias Veejr.Accounts.Scope
 
   @impl true
@@ -75,6 +75,79 @@ defmodule VeejrWeb.UserLive.Account do
             <span class="mt-1 block text-sm text-base-content/60">All views, themes, notes, groups, calls, and add-ons.</span>
           </button>
         </div>
+      </section>
+
+      <section
+        id="conversation-languages"
+        class="rounded-3xl border border-base-300 bg-base-100 p-5 shadow-sm"
+      >
+        <div class="flex items-start gap-3">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <.icon name="hero-language" class="size-5" />
+          </span>
+          <div>
+            <h2 class="font-semibold">Conversation languages</h2>
+            <p class="mt-1 text-sm leading-6 text-base-content/70">
+              Translate incoming messages in this browser. You can always show the original.
+            </p>
+          </div>
+        </div>
+        <.form
+          for={@language_form}
+          id="conversation-language-form"
+          phx-submit="save_languages"
+          class="mt-4"
+        >
+          <.input
+            field={@language_form[:target]}
+            id="translation-target"
+            type="select"
+            label="Translate into"
+            options={[{"Off — show originals", ""} | TranslationModels.languages()]}
+            class="w-full rounded-xl border border-base-300 bg-base-100 px-3 py-2.5 text-sm text-base-content transition focus:border-primary focus:outline-2 focus:outline-primary/30"
+          />
+          <details class="mt-3 rounded-xl border border-base-300 bg-base-200/30">
+            <summary class="cursor-pointer rounded-xl px-3 py-3 text-sm font-medium transition hover:bg-base-200">
+              Languages I also read
+              <span class="ml-1 font-normal text-base-content/65">
+                ({length(@language_form[:known].value)})
+              </span>
+            </summary>
+            <p class="px-3 text-sm text-base-content/70">
+              Keep these languages in the original. Your translation language is always included.
+            </p>
+            <div class="mt-3 grid grid-cols-2 gap-x-2 px-3 pb-2 sm:grid-cols-3">
+              <.input
+                :for={{name, code} <- TranslationModels.languages()}
+                id={"read-language-#{code}"}
+                name={"languages[known][#{code}]"}
+                type="checkbox"
+                label={name}
+                checked={code in @language_form[:known].value}
+                class="size-4 cursor-pointer rounded border-base-300 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
+              />
+            </div>
+          </details>
+          <p class="my-4 text-xs leading-5 text-base-content/70">
+            <a
+              href={~p"/vendor/bergamot/NOTICE.txt"}
+              class="underline underline-offset-2"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Bergamot</a>
+            translates on your device. The first translation downloads one or two
+            language packs (up to 27 MB each). Your server sees the packs requested.
+            Message text stays on your device.
+          </p>
+          <button
+            type="submit"
+            id="save-conversation-languages"
+            phx-disable-with="Saving…"
+            class="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-content shadow-sm transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Save languages
+          </button>
+        </.form>
       </section>
 
       <section
@@ -321,6 +394,7 @@ defmodule VeejrWeb.UserLive.Account do
     {:ok,
      assign(socket,
        page_title: "Account",
+       language_form: language_form(user),
        instance_admin: Veejr.Accounts.instance_admin?(user),
        fcm_device_count: Push.android_registration_count(user),
        device_sessions:
@@ -331,7 +405,37 @@ defmodule VeejrWeb.UserLive.Account do
      )}
   end
 
+  defp language_form(user) do
+    to_form(%{"target" => user.translation_target || "", "known" => user.conversation_languages},
+      as: :languages
+    )
+  end
+
   @impl true
+  def handle_event(
+        "save_languages",
+        %{"languages" => %{"target" => target, "known" => known}},
+        socket
+      )
+      when is_binary(target) and is_map(known) do
+    languages = for {code, "true"} <- known, do: code
+
+    case Accounts.set_conversation_languages(socket.assigns.current_scope, target, languages) do
+      {:ok, user} ->
+        {:noreply,
+         socket
+         |> assign(current_scope: Scope.for_user(user), language_form: language_form(user))
+         |> put_flash(:info, "Conversation languages saved.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Choose supported languages.")}
+    end
+  end
+
+  def handle_event("save_languages", _, socket) do
+    {:noreply, put_flash(socket, :error, "Check your language choices and try again.")}
+  end
+
   def handle_event("set_experience_mode", %{"mode" => mode}, socket)
       when mode in ["simple", "full"] do
     case Accounts.set_page_layout(socket.assigns.current_scope.user, mode) do

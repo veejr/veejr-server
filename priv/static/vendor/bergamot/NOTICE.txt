@@ -1,0 +1,24 @@
+Conversation translation
+
+The translation worker, JavaScript bindings and WebAssembly binary are the
+unmodified worker directory of @browsermt/bergamot-translator 0.4.9 (MPL 2.0).
+Source and build instructions
+https://github.com/browsermt/bergamot-translator
+https://www.npmjs.com/package/@browsermt/bergamot-translator/v/0.4.9
+
+Mozilla Firefox Translations models (MPL 2.0) are downloaded on demand.
+Model sources and training
+https://github.com/mozilla/firefox-translations-models
+https://github.com/mozilla/translations
+
+The pinned file names, byte lengths and SHA-256 hashes in priv/translation_models.json
+come from the attachment fields of Mozilla Remote Settings translations-models
+records. The model, lex and vocab files use version 1.0, except ruen and uken
+(1.1) and enru and enuk (1.0a2).
+https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records
+
+The license for Bergamot and the models is in MPL.txt.
+
+Language detection uses the normal browser build of TinyLD 1.3.4 (MIT).
+Copyright (c) 2021 Komodo. See tinyld-license.txt.
+https://github.com/komodojp/tinyld

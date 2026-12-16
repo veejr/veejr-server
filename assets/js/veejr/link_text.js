@@ -97,7 +97,7 @@ export function appendLinkedText(parent, value) {
   return parent
 }
 
-function linkElement({text, href}) {
+export function linkElement({text, href}) {
   const a = document.createElement("a")
   a.href = href
   a.textContent = text
